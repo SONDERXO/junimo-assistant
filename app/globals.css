@@ -98,7 +98,10 @@ button:disabled { cursor: default; opacity: .65; }
 
 .sidebar-open ~ main {
   width: min(var(--content-width), 100% - var(--sidebar-width) - 2 * var(--gutter));
-  margin-inline-start: max((100% - var(--content-width)) / 2, var(--sidebar-width) + var(--gutter));
+  margin-inline-start: max(
+    (100% + var(--sidebar-width) - var(--content-width)) / 2,
+    var(--sidebar-width) + var(--gutter)
+  );
 }
 .home {
   min-height: 100dvh;
@@ -244,6 +247,10 @@ input::placeholder { color: var(--muted); }
 .chat-list input { margin-right: 10px; accent-color: var(--olive); }
 .chat-list time, .empty { color: var(--muted); }
 .empty { margin: 18px 26px; }
+
+@media (width > 820px) {
+  .sidebar:not(.sidebar-open) .nav-button { width: 100%; justify-content: center; }
+}
 
 @media (max-width: 820px) {
   .sidebar:not(.sidebar-open) {
