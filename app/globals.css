@@ -84,7 +84,7 @@ button:disabled { cursor: default; opacity: .65; }
 }
 .sidebar-open > .nav-button { min-height: 51px; }
 .nav-button:hover, .recents button:hover { background: #282f1914; }
-.nav-button[aria-current] { background: #b5d46e55; }
+.sidebar-open .nav-button[aria-current] { background: #b5d46e55; }
 .recents button[aria-current], .chat-list label:has(input:checked) {
   text-decoration: underline;
   text-underline-offset: .2em;
@@ -97,6 +97,7 @@ button:disabled { cursor: default; opacity: .65; }
   margin-bottom: 8px;
   color: var(--muted);
 }
+.recents-heading small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .recents-heading::after {
   content: '';
   flex: 1;
@@ -104,9 +105,12 @@ button:disabled { cursor: default; opacity: .65; }
   background: linear-gradient(to right, #788f4266, transparent);
 }
 .recents-heading .junimo { width: 17px; }
-.recents button {
+.sidebar-chat-section + .sidebar-chat-section { margin-top: 18px; }
+.sidebar-chat-row { display: flex; align-items: center; gap: 2px; }
+.recents .sidebar-chat-link {
   display: block;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -116,6 +120,50 @@ button:disabled { cursor: default; opacity: .65; }
   text-align: left;
 }
 
+.sidebar-chat-more {
+  flex: none;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  opacity: 0;
+}
+.sidebar-chat-row:hover .sidebar-chat-more,
+.sidebar-chat-row:focus-within .sidebar-chat-more,
+.sidebar-chat-row[data-current='true'] .sidebar-chat-more,
+.sidebar-chat-row[data-expanded='true'] .sidebar-chat-more { opacity: 1; }
+@media (hover: none) {
+  .sidebar-chat-more { opacity: 1; }
+}
+.chat-options {
+  padding: 4px;
+  margin: 4px 0 8px;
+  border: 1px solid #788f4266;
+  border-radius: 10px;
+  background: var(--paper);
+  font-size: .9rem;
+}
+.chat-options button {
+  display: block;
+  width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: start;
+}
+.chat-options form { padding: 4px; }
+.chat-options input {
+  width: 100%;
+  margin-block: 4px;
+  padding: 4px;
+  border: 1px solid var(--olive);
+  border-radius: 5px;
+  background: var(--sidebar);
+}
+.chat-options-actions { display: flex; gap: 4px; }
 .home, .conversation, .history {
   width: min(var(--content-width), 100% - 2 * (69px + var(--gutter)));
   margin-inline: auto;

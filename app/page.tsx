@@ -5,8 +5,9 @@ import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
 import { Icon } from './icons';
-
-type Chat = { id: string; messages: ChatMessage[]; updatedAt: number; error?: string };
+import { chatStorageKey, chatTitle, readChats } from './chat-library';
+import type { Chat } from './chat-library';
+import { SidebarChats } from './sidebar-chats';
 
 const shortcuts = [
   ['Crop Planner', 'What should I plant this season?', 'calendar'],
@@ -18,6 +19,8 @@ export default function HomePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [chats, setChats] = useState<Chat[]>([]);
+  const [chatsLoaded, setChatsLoaded] = useState(false);
+  const [storageError, setStorageError] = useState(false);
   const [activeId, setActiveId] = useState<string>();
   const [prompt, setPrompt] = useState('');
   const [search, setSearch] = useState('');
@@ -29,8 +32,23 @@ export default function HomePage() {
   const followLatest = useRef(true);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const matches = chats.filter((chat) =>
-    chat.messages[0].content.toLowerCase().includes(search.trim().toLowerCase()),
+    chatTitle(chat).toLowerCase().includes(search.trim().toLowerCase()),
   );
+
+  useEffect(() => {
+    setChats(readChats());
+    setChatsLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!chatsLoaded) return;
+    try {
+      localStorage.setItem(chatStorageKey, JSON.stringify(chats));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
+  }, [chats, chatsLoaded]);
 
   useEffect(() => {
     const list = transcript.current;
@@ -52,6 +70,7 @@ export default function HomePage() {
 
     followLatest.current = true;
     const chat: Chat = {
+      ...activeChat,
       id: activeChat?.id ?? crypto.randomUUID(),
       messages: [...(activeChat?.messages ?? []), { role: 'user', content: message }],
       updatedAt: Date.now(),
@@ -138,28 +157,24 @@ export default function HomePage() {
           )}
           <button type="button" className="nav-button" aria-expanded={sidebarOpen}
             aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+            title={sidebarOpen ? undefined : 'Menu'}
             onClick={() => setSidebarOpen(!sidebarOpen)}><Icon name={sidebarOpen ? 'collapse' : 'menu'} /></button>
         </div>
-        <button type="button" className="nav-button" aria-label="New chat" onClick={() => openChat()}>
+        <button type="button" className="nav-button" aria-label="New chat" aria-current={(!showHistory && !activeChat) || undefined}
+          title={sidebarOpen ? undefined : 'New'}
+          onClick={() => openChat()}>
           <Icon name="add" />{sidebarOpen && 'New chat'}
         </button>
-        <button type="button" className="nav-button" aria-label="Chats" aria-current={showHistory || undefined} onClick={() => {
+        <button type="button" className="nav-button" aria-label="Chats" aria-current={showHistory || undefined}
+          title={sidebarOpen ? undefined : 'Chats'} onClick={() => {
           setShowHistory(true);
           setSearch('');
         }}><Icon name="chat" />{sidebarOpen && 'Chats'}</button>
         {sidebarOpen && (
-          <div className="recents">
-            <div className="recents-heading">
-              <span className="junimo" aria-hidden="true" />
-              <small>Recents</small>
-            </div>
-            {chats.slice(0, 6).map((chat) => (
-              <button type="button" key={chat.id}
-                aria-current={!showHistory && chat.id === activeId ? true : undefined}
-                onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>
-            ))}
-          </div>
+          <SidebarChats chats={chats} activeId={showHistory ? undefined : activeId} onOpen={openChat}
+            onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))} />
         )}
+        {sidebarOpen && storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
       </aside>
 
       {showHistory ? (
@@ -192,8 +207,8 @@ export default function HomePage() {
                       <label><input type="checkbox" checked={selected.includes(chat.id)} onChange={(event) => {
                         const checked = event.target.checked;
                         setSelected(checked ? [...selected, chat.id] : selected.filter((id) => id !== chat.id));
-                      }} />{chat.messages[0].content}</label>
-                    ) : <button type="button" onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>}
+                      }} />{chatTitle(chat)}</label>
+                    ) : <button type="button" onClick={() => openChat(chat.id)}>{chatTitle(chat)}</button>}
                     <time dateTime={new Date(chat.updatedAt).toISOString()}>{new Date(chat.updatedAt).toLocaleDateString('en-US', { dateStyle: 'long' })}</time>
                   </li>
                 ))}
@@ -204,8 +219,8 @@ export default function HomePage() {
       ) : activeChat ? (
         <main className="conversation" aria-labelledby="conversation-title">
           <header className="conversation-header">
-            <h1 id="conversation-title" title={activeChat.messages[0].content}>
-              {activeChat.messages[0].content}
+            <h1 id="conversation-title" title={chatTitle(activeChat)}>
+              {chatTitle(activeChat)}
             </h1>
             <div className="conversation-divider" aria-hidden="true">
               <span className="junimo" />
