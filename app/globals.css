@@ -199,13 +199,9 @@ input::placeholder { color: var(--muted); }
 }
 .conversation-header {
   min-width: 0;
-  padding: 8px 16px;
+  padding-inline: 5px;
   color: var(--muted);
   text-align: center;
-  background:
-    radial-gradient(ellipse 3px 5px at 18% 63%, #788f424d 90%, transparent) center / min(100%, 420px) 100% no-repeat,
-    radial-gradient(ellipse 4px 3px at 83% 35%, #f4ffc9aa 90%, transparent) center / min(100%, 420px) 100% no-repeat,
-    radial-gradient(ellipse at center, #f4ffc97a, transparent 72%) center / min(100%, 480px) 100% no-repeat;
 }
 .conversation-header h1 {
   overflow: hidden;
