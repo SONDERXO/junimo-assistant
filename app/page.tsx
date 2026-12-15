@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
@@ -25,14 +25,23 @@ export default function HomePage() {
   const [pending, setPending] = useState<{ chatId: string; text: string }>();
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const matches = chats.filter((chat) =>
     chat.messages[0].content.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
+  useEffect(() => {
+    const list = transcript.current;
+    if (list && followLatest.current) list.scrollTop = list.scrollHeight;
+  }, [activeChat, pending, showHistory]);
+
   function openChat(id?: string) {
+    followLatest.current = true;
     setActiveId(id);
     setShowHistory(false);
+    setSidebarOpen(false);
     setPrompt('');
     setSelected(null);
   }
@@ -42,6 +51,7 @@ export default function HomePage() {
     const message = prompt.trim();
     if (!message || sending.current) return;
 
+    followLatest.current = true;
     const chat: Chat = {
       id: activeChat?.id ?? crypto.randomUUID(),
       messages: [...(activeChat?.messages ?? []), { role: 'user', content: message }],
@@ -119,6 +129,7 @@ export default function HomePage() {
 
   return (
     <div className="workspace">
+      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Dismiss sidebar" onClick={() => setSidebarOpen(false)} />}
       <aside className={sidebarOpen ? 'sidebar sidebar-open' : 'sidebar'} aria-label="Navigation">
         <div className="sidebar-header">
           {sidebarOpen && <strong>Junimo<br />Assistant</strong>}
@@ -131,7 +142,7 @@ export default function HomePage() {
         </button>
         <button type="button" className="nav-button" aria-label="Chats" onClick={() => {
           setShowHistory(true);
-          setSidebarOpen(true);
+          setSidebarOpen(window.matchMedia('(width > 820px)').matches);
           setSearch('');
         }}><Icon name="chat" />{sidebarOpen && 'Chats'}</button>
         {sidebarOpen && (
@@ -188,7 +199,10 @@ export default function HomePage() {
         </main>
       ) : activeChat ? (
         <main className="conversation" aria-label="Conversation">
-          <div className="messages">
+          <div className="messages" ref={transcript} tabIndex={0} aria-label="Chat messages" onScroll={(event) => {
+            const list = event.currentTarget;
+            followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 24;
+          }}>
             {activeChat.messages.map((message, index) => (
               <p key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>{message.content}</p>
             ))}
@@ -207,7 +221,7 @@ export default function HomePage() {
         </main>
       ) : (
         <main className="home">
-          <h1><span className="sprout" aria-hidden="true">🌱</span> Welcome, farmer</h1>
+          <h1><span className="junimo" aria-hidden="true" />Welcome, farmer</h1>
           {composer}
           <div className="actions shortcuts" aria-label="Suggested prompts">
             {shortcuts.map(([label, suggestion, icon]) => (

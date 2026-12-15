@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import '@fontsource-variable/dynapuff';
-import '@fontsource-variable/pixelify-sans';
+import '@fontsource-variable/sour-gummy';
+import '@fontsource/jersey-15';
 import './globals.css';
 
 export const metadata = {
