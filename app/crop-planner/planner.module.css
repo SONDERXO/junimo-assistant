@@ -1,27 +1,29 @@
-.planner {
-  width: min(960px, 100% - 2 * var(--gutter));
-  margin-inline: auto;
-  padding-block: clamp(24px, 7dvh, 76px);
-}
-.planner h1 { margin-top: 20px; font-size: clamp(2rem, 4vw, 3rem); }
 .fields, .results {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
   gap: 16px;
-  margin-block: 24px;
 }
-.fields label { display: grid; gap: 6px; font-weight: 600; }
-.fields input, .card {
-  min-width: 0;
-  padding: 12px 16px;
-  border: 1px solid var(--olive);
+.setup, .card {
+  padding: clamp(14px, 2.5vw, 24px);
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
+  box-shadow: var(--shadow);
+}
+.fields label { display: block; margin-bottom: 6px; font-weight: 600; }
+.fields input {
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--olive);
+  border-radius: 8px;
+  background: var(--sidebar);
 }
 .fields input:focus { border-color: var(--line); outline: none; }
-.card { padding: 18px; }
+.fields input[aria-invalid='true'] { border-color: #81452b; }
+.fields small { display: block; margin-top: 4px; color: var(--muted); }
 .card h2 { margin: 0; font-size: 1.3rem; }
-.card p, .note { color: var(--muted); }
-.card dl { margin-bottom: 0; }
+.card p, .source, .note { color: var(--muted); font-size: .95rem; }
 .card dl div { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .card dd { margin: 0; text-align: end; }
+.card .profit { margin-top: 6px; padding-top: 8px; border-top: 1px solid #788f4266; font-weight: 600; }
