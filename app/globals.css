@@ -191,6 +191,10 @@ button:disabled { cursor: default; opacity: .65; }
   color: inherit;
   font: inherit;
 }
+.group-dialog :is(input, select):focus {
+  border-color: var(--line);
+  outline: none;
+}
 .group-dialog p { margin: 6px 0 0; color: #81452b; font-size: .875rem; }
 .group-dialog-actions { justify-content: flex-end; margin-top: 20px; }
 .group-dialog-actions .group-dialog-cancel { background: transparent; color: var(--ink); box-shadow: none; }
