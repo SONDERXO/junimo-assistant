@@ -152,6 +152,9 @@ h1 { margin: 0; line-height: 1.15; letter-spacing: -.035em; }
   padding: 6px 0;
 }
 input::placeholder { color: var(--muted); }
+.composer input:focus { outline: none; }
+.composer:has(input:focus-visible) { outline: 3px solid #374523; outline-offset: 4px; }
+.composer input::placeholder { color: color-mix(in srgb, var(--muted) 68%, transparent); }
 .send {
   display: grid;
   place-items: center;
