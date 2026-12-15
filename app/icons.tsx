@@ -7,7 +7,6 @@ const shapes = {
   send: <path d="M2 12h19m-6-6 6 6-6 6" />,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="1" /><path d="M7 3v4m10-4v4M3 9h18m-14 5h3v3H7z" /></>,
   mail: <><rect x="2" y="4" width="20" height="16" rx="1" /><path d="m2 6 10 7 10-7" /></>,
-  profile: <><circle cx="12" cy="8" r="4" /><path d="M2 22a10 8 0 0 1 20 0" /></>,
 };
 
 export function Icon({ name }: { name: keyof typeof shapes }) {

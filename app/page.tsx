@@ -144,21 +144,23 @@ export default function HomePage() {
         <button type="button" className="nav-button" aria-label="New chat" onClick={() => openChat()}>
           <Icon name="add" />{sidebarOpen && 'New chat'}
         </button>
-        <button type="button" className="nav-button" aria-label="Chats" onClick={() => {
+        <button type="button" className="nav-button" aria-label="Chats" aria-current={showHistory || undefined} onClick={() => {
           setShowHistory(true);
           setSidebarOpen(window.matchMedia('(width > 820px)').matches);
           setSearch('');
         }}><Icon name="chat" />{sidebarOpen && 'Chats'}</button>
         {sidebarOpen && (
-          <>
-            <div className="recents">
+          <div className="recents">
+            <div className="recents-heading">
+              <span className="junimo" aria-hidden="true" />
               <small>Recents</small>
-              {chats.slice(0, 6).map((chat) => (
-                <button type="button" key={chat.id} onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>
-              ))}
             </div>
-            <div className="profile"><span className="avatar"><Icon name="profile" /></span> Guest</div>
-          </>
+            {chats.slice(0, 6).map((chat) => (
+              <button type="button" key={chat.id}
+                aria-current={!showHistory && chat.id === activeId ? true : undefined}
+                onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>
+            ))}
+          </div>
         )}
       </aside>
 

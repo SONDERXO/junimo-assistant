@@ -73,29 +73,37 @@ button:disabled { cursor: default; opacity: .65; }
 }
 .sidebar-open > .nav-button { min-height: 51px; }
 .nav-button:hover, .recents button:hover { background: #282f1914; }
-.recents { margin-top: 24px; }
-.recents small { color: var(--muted); }
+.nav-button[aria-current], .recents button[aria-current] {
+  background: #b5d46e55;
+  box-shadow: inset 2px 0 var(--olive);
+  font-weight: 600;
+}
+.recents { margin-block: 24px; }
+.recents-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.recents-heading::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, #788f4266, transparent);
+}
+.recents-heading .junimo { width: 17px; }
 .recents button {
   display: block;
   width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 7px 4px;
+  padding: 7px 9px;
   border: 0;
   background: none;
   text-align: left;
 }
-.profile {
-  display: flex;
-  min-height: 70px;
-  align-items: center;
-  gap: 12px;
-  margin: auto -24px 0;
-  padding: 10px 24px;
-  background: #dae3b4;
-}
-.avatar { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--sidebar); }
 
 .home, .conversation, .history {
   width: min(var(--content-width), 100% - 2 * (69px + var(--gutter)));
