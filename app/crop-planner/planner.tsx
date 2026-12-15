@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { cropSeasons, cropSource, planCrop, recommendedCrops, seasonDays, seasons } from '../crops';
 import { cropCatalog } from '../crop-catalog';
 import type { CropSeason, CropSeed } from '../crop-catalog';
 import { Icon } from '../icons';
+import { NumberField } from './number-field';
 import { SeedPicker } from './seed-picker';
 import type { AddedSeed } from './seed-picker';
 import styles from './planner.module.css';
@@ -34,11 +35,13 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
   });
   const plot = { day: Number(values.day), budget: Number(values.budget), tiles: Number(values.tiles) };
   const recommended = invalidFields.length ? [] : recommendedCrops(season, plot);
+  const topPicks = recommended.map((crop, index) => ({ crop, rank: index + 1 }))
+    .filter(({ crop }) => !added.some(({ id }) => id === crop.name));
   const options = cropCatalog.filter((crop) => crop.seasons.includes(season) && !added.some(({ id }) => id === crop.name))
     .sort((a, b) => (a.seedName ?? a.name).localeCompare(b.seedName ?? b.name));
 
   return (
-    <main className="planner-view" hidden={hidden} aria-labelledby="planner-title">
+    <main className={`planner-view ${styles.planner}`} data-season={season} hidden={hidden} aria-labelledby="planner-title">
       <header className="history-header">
         <h1 id="planner-title">Crop Planner</h1>
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
@@ -58,30 +61,20 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
             return (
               <div key={key}>
                 <label htmlFor={`planner-${key}`}>{label}</label>
-                <input id={`planner-${key}`} type="number" inputMode="numeric" min={min} max={max} step="1" value={values[key]}
+                <NumberField id={`planner-${key}`} label={label.toLowerCase()} min={min} max={max} value={values[key]}
                   aria-invalid={invalid || undefined} aria-describedby={`planner-${key}-hint`}
-                  onChange={(event) => setSeasonInputs({ ...seasonInputs, [season]: { ...values, [key]: event.target.value } })} />
+                  onValueChange={(next) => setSeasonInputs({ ...seasonInputs, [season]: { ...values, [key]: next } })} />
                 <small id={`planner-${key}-hint`}>{invalid ? `Enter a whole number from ${gold.format(min)} to ${gold.format(max)}.` : hint}</small>
               </div>
             );
           })}
         </div>
       </section>
-      <section className={styles.recommendations} aria-labelledby="recommendation-title">
-        <h2 id="recommendation-title">Top picks for {label}</h2>
-        <p className={styles.note}>{winter ? 'Ranked by minimum sale value per tile. Enter the seeds you have for each crop.'
-          : 'Ranked by base profit through day 28 for one planting per crop. Recommendations use Pierre’s Year 1 stock and Strawberry Seeds on festival day.'}</p>
-        {recommended.length === 0 && invalidFields.length === 0 && <p>No ranked seed fits this day, budget, and space.</p>}
-        <div className={styles.results}>
-          {recommended.map((crop, index) => !added.some(({ id }) => id === crop.name) && (
-            <CropCard key={crop.name} crop={crop} label={label} plot={plot} rank={index + 1}
-              owned={inventory[`${season}:${crop.name}`]}
-              onOwned={(count) => setInventory((previous) => ({ ...previous, [`${season}:${crop.name}`]: count }))} />
-          ))}
-        </div>
-      </section>
       <SeedPicker key={season} season={season} options={options} onAdd={(seed) => {
-        setAddedSeeds((previous) => ({ ...previous, [season]: [...(previous[season] ?? []), seed] }));
+        setAddedSeeds((previous) => {
+          const seeds = previous[season] ?? [];
+          return seeds.some(({ id }) => id === seed.id) ? previous : { ...previous, [season]: [...seeds, seed] };
+        });
       }} />
       {added.length > 0 && (
         <section className={styles.recommendations} aria-labelledby="comparison-title">
@@ -96,6 +89,20 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
           </div>
         </section>
       )}
+      <section className={styles.recommendations} aria-labelledby="recommendation-title">
+        <h2 id="recommendation-title">Top picks for {label}</h2>
+        <p className={styles.note}>{winter ? 'Ranked by minimum sale value per tile. Enter the seeds you have for each crop.'
+          : 'Ranked by base profit through day 28 for one planting per crop. Recommendations use Pierre’s Year 1 stock and Strawberry Seeds on festival day.'}</p>
+        {recommended.length === 0 && invalidFields.length === 0 && <p>No ranked seed fits this day, budget, and space.</p>}
+        {recommended.length > 0 && topPicks.length === 0 && <p>All top picks are in Added seeds above.</p>}
+        <div className={styles.results}>
+          {topPicks.map(({ crop, rank }) => (
+            <CropCard key={crop.name} crop={crop} label={label} plot={plot} rank={rank}
+              owned={inventory[`${season}:${crop.name}`]}
+              onOwned={(count) => setInventory((previous) => ({ ...previous, [`${season}:${crop.name}`]: count }))} />
+          ))}
+        </div>
+      </section>
       <p className={styles.note}>Each card uses the whole budget and plot as a separate option. Estimates use normal quality, guaranteed yields, and regrowth within this season. <a href={reference} target="_blank" rel="noreferrer">Stardew Valley Wiki</a></p>
     </main>
   );
@@ -111,6 +118,7 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
   onOwned: (count: string | undefined) => void;
   onRemove?: () => void;
 }) {
+  const inventoryId = useId();
   const usingInventory = owned !== undefined || crop.seedPrice === null;
   const seedCount = Number(owned ?? '0');
   const invalidCount = usingInventory && (owned === '' || !Number.isInteger(seedCount) || seedCount < 0 || seedCount > 10000);
@@ -130,11 +138,11 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
         </label>
       )}
       {usingInventory && (
-        <label className={styles.inventory}>
-          Seeds on hand
-          <input type="number" min="0" max="10000" step="1" inputMode="numeric" value={owned ?? '0'}
-            aria-invalid={invalidCount || undefined} onChange={(event) => onOwned(event.target.value)} />
-        </label>
+        <div className={styles.inventory}>
+          <label htmlFor={inventoryId}>Seeds on hand</label>
+          <NumberField id={inventoryId} label={`${crop.name} seeds on hand`} min={0} max={10000} value={owned ?? '0'}
+            aria-invalid={invalidCount || undefined} onValueChange={onOwned} />
+        </div>
       )}
       {invalidCount && <p>Enter a whole seed count from 0 to 10,000.</p>}
       {plan?.late && (

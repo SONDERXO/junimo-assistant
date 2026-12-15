@@ -15,6 +15,7 @@
 }
 
 * { box-sizing: border-box; }
+:root:has(.planner-view:not([hidden])) { scrollbar-color: var(--olive) var(--paper); }
 body {
   margin: 0;
   color: var(--ink);

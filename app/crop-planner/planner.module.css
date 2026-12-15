@@ -1,3 +1,8 @@
+.planner { --planner-accent: #426a35; }
+.planner[data-season='summer'] { --planner-accent: #84600d; }
+.planner[data-season='fall'] { --planner-accent: #8a4428; }
+.planner[data-season='winter'] { --planner-accent: #436775; }
+
 .seasons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -41,7 +46,7 @@
   box-shadow: var(--shadow);
 }
 .fields label { display: block; margin-bottom: 6px; font-weight: 600; }
-.fields input, .picker select, .inventory input {
+.fields input, .pickerBody input {
   width: 100%;
   min-height: 44px;
   padding: 7px 12px;
@@ -49,9 +54,45 @@
   border-radius: 8px;
   background: var(--sidebar);
 }
-.picker select { color: inherit; font: inherit; }
-.fields input:focus, .picker select:focus, .inventory input:focus { border-color: var(--line); outline: none; }
-.fields input[aria-invalid='true'], .inventory input[aria-invalid='true'] { border-color: #81452b; }
+.fields input:focus, .pickerBody input:focus { border-color: var(--line); outline: none; }
+.numberField {
+  display: flex;
+  min-width: 0;
+  border: 1px solid var(--olive);
+  border-radius: 10px;
+  background: var(--sidebar);
+}
+.numberField:focus-within { border-color: var(--line); }
+.numberField:has(input[aria-invalid='true']) { border-color: #81452b; }
+.numberField input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 10px 0 0 10px;
+  outline: none;
+  background: transparent;
+  appearance: textfield;
+  font-variant-numeric: tabular-nums;
+}
+.numberField input::-webkit-inner-spin-button, .numberField input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.steppers { display: grid; flex: 0 0 36px; border-left: 1px solid #788f4255; }
+.steppers button {
+  display: grid;
+  min-height: 24px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  color: var(--planner-accent);
+  background: color-mix(in srgb, var(--planner-accent) 8%, var(--paper));
+}
+.steppers button:hover:not(:disabled) { background: color-mix(in srgb, var(--planner-accent) 18%, var(--paper)); }
+.steppers button:focus-visible { outline-width: 2px; outline-offset: -2px; }
+.steppers button:disabled { opacity: .45; }
+.steppers button svg { width: 16px; height: 16px; }
+.steppers button:first-child { border-radius: 0 9px 0 0; }
+.steppers button:first-child svg { transform: rotate(180deg); }
+.steppers button:last-child { border-radius: 0 0 9px 0; border-top: 1px solid #788f4255; }
 .fields small { display: block; margin-top: 4px; color: var(--muted); }
 .recommendations { margin-block: 22px; }
 .recommendations h2 { margin: 0; font-size: 1.35rem; font-weight: 600; }
@@ -68,10 +109,51 @@
 }
 .remove:hover { text-decoration: underline; }
 .inventory, .ownedToggle { display: block; margin-block: 10px; font-size: .9rem; }
-.inventory input { margin-top: 4px; }
+.inventory .numberField { margin-top: 4px; }
 .picker { margin-block: 20px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-.picker summary { cursor: pointer; font-weight: 600; }
-.picker form { display: grid; gap: 10px; margin-top: 12px; }
+.picker summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+  color: var(--planner-accent);
+}
+.picker summary::-webkit-details-marker { display: none; }
+.picker summary span { flex: 1; }
+.picker[open] summary > svg:last-child { transform: rotate(180deg); }
+.picker form, .pickerBody { display: grid; gap: 10px; margin-top: 12px; }
+.seedList {
+  max-height: min(240px, 42dvh);
+  margin: 0;
+  padding: 4px;
+  border: 1px solid #788f4255;
+  border-radius: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-color: var(--planner-accent) var(--sidebar);
+}
+.seedList button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: start;
+}
+.seedList button:hover, .seedList button:focus-visible { background: #b5d46e55; }
+.seedList button:focus-visible { outline-offset: -2px; }
+.seedList svg { width: 18px; height: 18px; color: var(--planner-accent); }
+.pickerStatus { margin: 0; color: var(--planner-accent); font-size: .9rem; }
+.pickerStatus:not(:empty) { margin-top: 8px; }
 .card p, .source, .note { color: var(--muted); font-size: .95rem; }
 .card dl div { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .card dd { margin: 0; text-align: end; }
