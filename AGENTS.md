@@ -21,6 +21,12 @@ Junimo Assistant is a conversational AI guide for Stardew Valley players. Player
 
 The project has no application source or tooling yet. Document the layout, setup, and build, test, lint, and format commands here as they are established. Give commands that contributors can run from the repository root.
 
+## MVP stack
+
+- Build the web app and server endpoints with Next.js and TypeScript. Use the AI SDK for streaming chat.
+- Run model inference locally with Ollama. Choose a model that fits the development machine. Keep paid model APIs, hosted databases, and paid hosting out of the MVP requirements.
+- Store guest chat history in the browser and keep source-linked Stardew Valley reference notes in the repository.
+
 ## Working in this repository
 
 - Keep changes focused on the requested work and preserve unrelated edits.
