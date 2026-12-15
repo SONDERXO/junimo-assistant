@@ -1,34 +1,41 @@
 'use client';
 
 import { useState } from 'react';
-import { cropSeasons, planCrops, powdermelonSeedsReference, seasonDays, seasons } from '../crops';
-import type { CropSeason } from '../crops';
+import { cropSeasons, cropSource, planCrop, recommendedCrops, seasonDays, seasons } from '../crops';
+import { cropCatalog } from '../crop-catalog';
+import type { CropSeason, CropSeed } from '../crop-catalog';
 import { Icon } from '../icons';
+import { SeedPicker } from './seed-picker';
+import type { AddedSeed } from './seed-picker';
 import styles from './planner.module.css';
 
-const defaults = { day: '1', budget: '500', ownedSeeds: '0', tiles: '24' };
+const defaults = { day: '1', budget: '500', tiles: '24' };
 
 const gold = new Intl.NumberFormat('en-US');
 
 export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () => void }) {
   const [season, setSeason] = useState<CropSeason>('spring');
   const [seasonInputs, setSeasonInputs] = useState<Partial<Record<CropSeason, typeof defaults>>>({});
+  const [addedSeeds, setAddedSeeds] = useState<Partial<Record<CropSeason, AddedSeed[]>>>({});
+  const [inventory, setInventory] = useState<Record<string, string | undefined>>({});
   const values = seasonInputs[season] ?? defaults;
   const { label, reference } = cropSeasons[season];
   const winter = season === 'winter';
+  const added = addedSeeds[season] ?? [];
+  const needsBudget = !winter || added.some(({ crop }) => crop.seedPrice !== null);
   const fields = [
     { key: 'day', label: 'Planting day', min: 1, max: seasonDays, hint: `${label} day 1–${seasonDays}` },
-    winter ? { key: 'ownedSeeds', label: 'Seeds on hand', min: 0, max: 10000, hint: 'Powdermelon seeds you already have' }
-      : { key: 'budget', label: 'Seed budget', min: 0, max: 99999999, hint: 'Gold available for seeds' },
+    ...(needsBudget ? [{ key: 'budget', label: 'Seed budget', min: 0, max: 99999999, hint: 'Gold available for seeds' } as const] : []),
     { key: 'tiles', label: 'Available tiles', min: 1, max: 10000, hint: 'Space you have for planting' },
   ] as const;
   const invalidFields = fields.filter(({ key, min, max }) => {
     const value = Number(values[key]);
     return values[key] === '' || !Number.isInteger(value) || value < min || value > max;
   });
-  const plans = invalidFields.length === 0 ? planCrops(season, {
-    day: Number(values.day), budget: Number(values.budget), tiles: Number(values.tiles), ownedSeeds: Number(values.ownedSeeds),
-  }) : [];
+  const plot = { day: Number(values.day), budget: Number(values.budget), tiles: Number(values.tiles) };
+  const recommended = invalidFields.length ? [] : recommendedCrops(season, plot);
+  const options = cropCatalog.filter((crop) => crop.seasons.includes(season) && !added.some(({ id }) => id === crop.name))
+    .sort((a, b) => (a.seedName ?? a.name).localeCompare(b.seedName ?? b.name));
 
   return (
     <main className="planner-view" hidden={hidden} aria-labelledby="planner-title">
@@ -60,32 +67,97 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
           })}
         </div>
       </section>
-      <p className={styles.note}>{winter ? (
-        <>Powdermelon requires Stardew Valley 1.6 or later. <a href={powdermelonSeedsReference} target="_blank" rel="noreferrer">Where to find seeds</a></>
-      ) : 'Compare one planting per crop using seeds from Pierre’s. Results update as you type.'}</p>
-      <div className={styles.results}>
-        {plans.map((plan) => (
-          <section className={styles.card} key={plan.name} aria-label={plan.name}>
-            <h2>{plan.name}</h2>
-            <p>{plan.seedPrice === null ? 'Seeds on hand' : `${plan.seedPrice}g per seed`} · {plan.growthDays} days to grow</p>
-            {plan.harvestDay > seasonDays ? (
-              <p>Too late this season. Plant by day {seasonDays - plan.growthDays}.</p>
-            ) : plan.quantity === 0 ? (
-              <p>{winter ? 'Enter how many seeds you have to see a plan.' : 'Budget is too low to buy one seed.'}</p>
-            ) : (
-              <dl>
-                <div><dt>{winter ? 'Plant' : 'Shopping list'}</dt><dd>{plan.quantity} seeds</dd></div>
-                {plan.cost !== null && <div><dt>Seed cost</dt><dd>{gold.format(plan.cost)}g</dd></div>}
-                {plan.goldLeft !== null && <div><dt>Gold left</dt><dd>{gold.format(plan.goldLeft)}g</dd></div>}
-                <div><dt>Harvest</dt><dd>{label} {plan.harvestDay}</dd></div>
-                <div className={styles.profit}><dt>{winter ? 'Base sale value' : 'Base profit'}</dt><dd>{gold.format(plan.value)}g</dd></div>
-              </dl>
-            )}
-            <a className={styles.source} href={plan.source} target="_blank" rel="noreferrer">{plan.name} on the wiki</a>
-          </section>
-        ))}
-      </div>
-      <p className={styles.note}>Estimates assume daily watering, standard growth, normal quality, and one crop per plant.{season === 'spring' && ' Extra potatoes aren’t counted.'} <a href={reference} target="_blank" rel="noreferrer">Stardew Valley Wiki</a></p>
+      <section className={styles.recommendations} aria-labelledby="recommendation-title">
+        <h2 id="recommendation-title">Top picks for {label}</h2>
+        <p className={styles.note}>{winter ? 'Ranked by minimum sale value per tile. Enter the seeds you have for each crop.'
+          : 'Ranked by base profit through day 28 for one planting per crop. Recommendations use Pierre’s Year 1 stock and Strawberry Seeds on festival day.'}</p>
+        {recommended.length === 0 && invalidFields.length === 0 && <p>No ranked seed fits this day, budget, and space.</p>}
+        <div className={styles.results}>
+          {recommended.map((crop, index) => !added.some(({ id }) => id === crop.name) && (
+            <CropCard key={crop.name} crop={crop} label={label} plot={plot} rank={index + 1}
+              owned={inventory[`${season}:${crop.name}`]}
+              onOwned={(count) => setInventory((previous) => ({ ...previous, [`${season}:${crop.name}`]: count }))} />
+          ))}
+        </div>
+      </section>
+      <SeedPicker key={season} season={season} options={options} onAdd={(seed) => {
+        setAddedSeeds((previous) => ({ ...previous, [season]: [...(previous[season] ?? []), seed] }));
+      }} />
+      {added.length > 0 && (
+        <section className={styles.recommendations} aria-labelledby="comparison-title">
+          <h2 id="comparison-title">Added seeds</h2>
+          <div className={styles.results}>
+            {added.map(({ id, crop, custom }) => (
+              <CropCard key={id} crop={crop} label={label} plot={invalidFields.length ? undefined : plot} custom={custom}
+                owned={inventory[`${season}:${id}`]}
+                onOwned={(count) => setInventory((previous) => ({ ...previous, [`${season}:${id}`]: count }))}
+                onRemove={() => setAddedSeeds((previous) => ({ ...previous, [season]: (previous[season] ?? []).filter((seed) => seed.id !== id) }))} />
+            ))}
+          </div>
+        </section>
+      )}
+      <p className={styles.note}>Each card uses the whole budget and plot as a separate option. Estimates use normal quality, guaranteed yields, and regrowth within this season. <a href={reference} target="_blank" rel="noreferrer">Stardew Valley Wiki</a></p>
     </main>
+  );
+}
+
+function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }: {
+  crop: CropSeed;
+  label: string;
+  plot?: { day: number; budget: number; tiles: number };
+  rank?: number;
+  owned?: string;
+  custom?: boolean;
+  onOwned: (count: string | undefined) => void;
+  onRemove?: () => void;
+}) {
+  const usingInventory = owned !== undefined || crop.seedPrice === null;
+  const seedCount = Number(owned ?? '0');
+  const invalidCount = usingInventory && (owned === '' || !Number.isInteger(seedCount) || seedCount < 0 || seedCount > 10000);
+  const plan = plot && !invalidCount ? planCrop(crop, plot, usingInventory ? seedCount : undefined) : undefined;
+
+  return (
+    <section className={styles.card} aria-label={crop.name}>
+      <div className={styles.cardHeader}>
+        <h3>{rank && <span className={styles.rank}>{rank}. </span>}{crop.name}</h3>
+        {onRemove && <button className={styles.remove} type="button" aria-label={`Remove ${crop.name}`} onClick={onRemove}>Remove</button>}
+      </div>
+      <p>{usingInventory ? 'Seeds on hand' : `${gold.format(crop.seedPrice ?? 0)}g per seed · ${crop.seller ?? 'Pierre’s'}`}
+        {crop.growthDays !== null && ` · ${crop.growthDays} days to first harvest`}</p>
+      {onRemove && crop.seedPrice !== null && (
+        <label className={styles.ownedToggle}>
+          <input type="checkbox" checked={usingInventory} onChange={(event) => onOwned(event.target.checked ? '0' : undefined)} /> Use seeds on hand
+        </label>
+      )}
+      {usingInventory && (
+        <label className={styles.inventory}>
+          Seeds on hand
+          <input type="number" min="0" max="10000" step="1" inputMode="numeric" value={owned ?? '0'}
+            aria-invalid={invalidCount || undefined} onChange={(event) => onOwned(event.target.value)} />
+        </label>
+      )}
+      {invalidCount && <p>Enter a whole seed count from 0 to 10,000.</p>}
+      {plan?.late && (
+        <p>{crop.growthDays !== null && crop.growthDays < seasonDays
+          ? `Plant by ${label} ${seasonDays - crop.growthDays} to harvest this season.`
+          : `First harvest falls after ${label} ${seasonDays}.`}</p>
+      )}
+      {plan && !plan.late && plan.quantity === 0 && (
+        <p>{usingInventory ? 'Enter your seed count to see a plan.' : 'Budget is too low to buy one seed.'}</p>
+      )}
+      {plan && plan.quantity > 0 && (
+        <dl>
+          <div><dt>{usingInventory ? 'Plant' : 'Shopping list'}</dt><dd>{plan.quantity} seeds</dd></div>
+          {plan.cost !== null && <div><dt>Seed cost</dt><dd>{gold.format(plan.cost)}g</dd></div>}
+          {plan.goldLeft !== null && <div><dt>Gold left</dt><dd>{gold.format(plan.goldLeft)}g</dd></div>}
+          {plan.first !== null && <div><dt>First harvest</dt><dd>{label} {plan.first}</dd></div>}
+          {plan.harvests > 1 && <div><dt>Harvests through day {plan.last}</dt><dd>{plan.harvests}</dd></div>}
+          <div className={styles.profit}><dt>{usingInventory ? 'Base sale value' : 'Base profit'}</dt>
+            <dd>{plan.value === null ? 'Varies' : `${gold.format(plan.value)}g`}</dd></div>
+        </dl>
+      )}
+      {crop.note && <p>{crop.note}</p>}
+      {!custom && <a className={styles.source} href={cropSource(crop)} target="_blank" rel="noreferrer">{crop.name} on the wiki</a>}
+    </section>
   );
 }

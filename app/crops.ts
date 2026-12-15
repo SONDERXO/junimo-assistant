@@ -1,48 +1,18 @@
 import type { ChatMessage } from './chat-message';
+import { cropCatalog } from './crop-catalog';
+import type { CropSeason, CropSeed } from './crop-catalog';
 
-type Crop = {
-  name: string;
-  seedPrice: number | null;
-  growthDays: number;
-  salePrice: number;
-};
+export type { CropSeason } from './crop-catalog';
 
 const wiki = 'https://stardewvalleywiki.com';
 export const seasonDays = 28;
-export const powdermelonSeedsReference = `${wiki}/Powdermelon_Seeds`;
-
 export const cropSeasons = {
-  spring: {
-    label: 'Spring', icon: 'sprout', reference: `${wiki}/Crops#Spring_Crops`,
-    crops: [
-      { name: 'Parsnip', seedPrice: 20, growthDays: 4, salePrice: 35 },
-      { name: 'Potato', seedPrice: 50, growthDays: 6, salePrice: 80 },
-      { name: 'Cauliflower', seedPrice: 80, growthDays: 12, salePrice: 175 },
-    ],
-  },
-  summer: {
-    label: 'Summer', icon: 'sun', reference: `${wiki}/Crops#Summer_Crops`,
-    crops: [
-      { name: 'Radish', seedPrice: 40, growthDays: 6, salePrice: 90 },
-      { name: 'Poppy', seedPrice: 100, growthDays: 7, salePrice: 140 },
-      { name: 'Melon', seedPrice: 80, growthDays: 12, salePrice: 250 },
-    ],
-  },
-  fall: {
-    label: 'Fall', icon: 'leaf', reference: `${wiki}/Crops#Fall_Crops`,
-    crops: [
-      { name: 'Bok Choy', seedPrice: 50, growthDays: 4, salePrice: 80 },
-      { name: 'Yam', seedPrice: 60, growthDays: 10, salePrice: 160 },
-      { name: 'Pumpkin', seedPrice: 100, growthDays: 13, salePrice: 320 },
-    ],
-  },
-  winter: {
-    label: 'Winter', icon: 'snow', reference: `${wiki}/Powdermelon`,
-    crops: [{ name: 'Powdermelon', seedPrice: null, growthDays: 7, salePrice: 60 }],
-  },
-} as const satisfies Record<string, { label: string; icon: string; reference: string; crops: readonly Crop[] }>;
+  spring: { label: 'Spring', icon: 'sprout', reference: `${wiki}/Crops#Spring_Crops` },
+  summer: { label: 'Summer', icon: 'sun', reference: `${wiki}/Crops#Summer_Crops` },
+  fall: { label: 'Fall', icon: 'leaf', reference: `${wiki}/Crops#Fall_Crops` },
+  winter: { label: 'Winter', icon: 'snow', reference: `${wiki}/Winter` },
+} as const;
 
-export type CropSeason = keyof typeof cropSeasons;
 export const seasons = ['spring', 'summer', 'fall', 'winter'] as const;
 
 export function isCropSeason(value: unknown): value is CropSeason {
@@ -50,8 +20,7 @@ export function isCropSeason(value: unknown): value is CropSeason {
 }
 
 function namedCropSeason(question: string) {
-  return seasons.find((season) => cropSeasons[season].crops.some(({ name }) =>
-    new RegExp(`\\b${name.toLowerCase()}(?:s|es)?\\b`).test(question)));
+  return cropCatalog.find(({ name }) => new RegExp(`\\b${name.toLowerCase()}(?:s|es)?\\b`).test(question))?.seasons[0];
 }
 
 export function cropNotesFor(messages: ChatMessage[]) {
@@ -66,35 +35,56 @@ export function cropNotesFor(messages: ChatMessage[]) {
   const previousCropQuestion = questions.slice(-3, -1).some((question) => cropTopic.test(question) || namedCropSeason(question));
   if (!isCropSeason(season) || !(namedSeason || cropTopic.test(latest) || (followUp.test(latest) && previousCropQuestion))) return undefined;
 
-  const { label, crops } = cropSeasons[season];
-  const cropFacts = crops.map(({ name, seedPrice, growthDays, salePrice }) =>
-    `${name}: ${seedPrice === null ? 'plan using seeds already owned' : `${seedPrice}g per seed at Pierre’s`}, ${growthDays} days to harvest, ${salePrice}g per normal-quality crop.`);
-  if (season === 'spring') cropFacts.push('Potatoes can yield extras. Use one per plant as the baseline.');
-  if (season === 'winter') cropFacts.push('Powdermelon requires Stardew Valley 1.6 or later. Seeds can be found by digging up winter Seed Spots.');
+  const { label } = cropSeasons[season];
+  const cropFacts = cropCatalog.filter((crop) => crop.seasons.includes(season)).map((crop) => [
+    `${crop.name}: ${crop.seedPrice === null ? 'plan with owned seeds' : `${crop.seedPrice}g at ${crop.seller ?? 'Pierre’s'}`}`,
+    crop.growthDays === null ? 'growth varies' : `${crop.growthDays} days to first harvest`,
+    crop.regrowth ? `regrows every ${crop.regrowth} days` : '',
+    crop.yield ? `at least ${crop.yield} items per harvest` : '',
+    crop.salePrice === null ? 'no fixed sale estimate' : `at least ${crop.salePrice}g per normal-quality item`,
+    crop.note,
+  ].filter(Boolean).join('. '));
 
   return { season, notes: [
     `Verified reference notes for selected outdoor ${label.toLowerCase()} crops. The season has ${seasonDays} days. Add the standard growth time to the planting day to estimate the harvest day.`,
     ...cropFacts,
-    'These notes cover selected crops only. Acknowledge gaps in the reference and avoid claiming these are the best of all crops. The interface adds the reference link, so do not invent URLs.',
+    'Compare crops using the player’s day, budget, seed access, and available tiles. Acknowledge gaps in the reference. The interface adds the reference link, so do not invent URLs.',
   ].join('\n') };
 }
 
-export function planCrops(season: CropSeason, { day, budget, tiles, ownedSeeds }: {
-  day: number; budget: number; tiles: number; ownedSeeds: number;
-}) {
-  return cropSeasons[season].crops.map((crop) => {
-    const harvestDay = day + crop.growthDays;
-    const availableSeeds = crop.seedPrice === null ? ownedSeeds : Math.floor(budget / crop.seedPrice);
-    const quantity = harvestDay <= seasonDays ? Math.min(tiles, availableSeeds) : 0;
-    const cost = crop.seedPrice === null ? null : quantity * crop.seedPrice;
-    return {
-      ...crop,
-      source: `${wiki}/${crop.name.replaceAll(' ', '_')}`,
-      harvestDay,
-      quantity,
-      cost,
-      goldLeft: cost === null ? null : budget - cost,
-      value: quantity * crop.salePrice - (cost ?? 0),
-    };
-  });
+type Plot = { day: number; budget: number; tiles: number };
+
+export function seedLabel(crop: CropSeed) {
+  return crop.seedName ?? `${crop.name} Seeds`;
+}
+
+export function cropSource(crop: CropSeed) {
+  return crop.source ?? `${wiki}/${crop.name.replaceAll(' ', '_')}`;
+}
+
+export function planCrop(crop: CropSeed, { day, budget, tiles }: Plot, owned?: number) {
+  const usingInventory = owned !== undefined || crop.seedPrice === null;
+  const seedPrice = crop.seedPrice ?? 0;
+  const available = usingInventory ? owned ?? 0 : seedPrice === 0 ? tiles : Math.floor(budget / seedPrice);
+  const first = crop.growthDays === null ? null : day + crop.growthDays;
+  const late = first !== null && first > seasonDays;
+  const quantity = late ? 0 : Math.min(tiles, available);
+  const harvests = first === null || late ? 0 : crop.regrowth ? 1 + Math.floor((seasonDays - first) / crop.regrowth) : 1;
+  const last = first === null || late ? null : first + (crop.regrowth ?? 0) * (harvests - 1);
+  const cost = usingInventory ? null : quantity * seedPrice;
+  const value = crop.salePrice === null ? null : quantity * harvests * (crop.yield ?? 1) * crop.salePrice - (cost ?? 0);
+  return { first, last, late, quantity, harvests, cost, value, goldLeft: cost === null ? null : budget - cost };
+}
+
+export function recommendedCrops(season: CropSeason, plot: Plot) {
+  const winter = season === 'winter';
+  return cropCatalog
+    .filter((crop) => crop.seasons.includes(season) && crop.salePrice !== null &&
+      (winter ? crop.seedPrice === null : crop.seedPrice !== null &&
+        (!crop.seller || (crop.name === 'Strawberry' && plot.day === 13))))
+    .map((crop) => ({ crop, plan: planCrop(crop, plot, winter ? plot.tiles : undefined) }))
+    .filter(({ plan }) => plan.quantity > 0 && (plan.value ?? 0) > 0)
+    .sort((a, b) => (b.plan.value ?? 0) - (a.plan.value ?? 0) || (a.plan.first ?? 0) - (b.plan.first ?? 0))
+    .slice(0, 3)
+    .map(({ crop }) => crop);
 }
