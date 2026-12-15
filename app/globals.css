@@ -57,6 +57,17 @@ button:disabled { cursor: default; opacity: .65; }
   font: 400 clamp(1.75rem, 2.1vw, 2.5rem)/.9 'Jersey 15', monospace;
   text-align: start;
 }
+.sidebar-title-accent { color: #52682e; white-space: nowrap; }
+.sidebar-title-accent::after {
+  content: '';
+  display: inline-block;
+  width: .3em;
+  height: .3em;
+  margin-inline-start: .16em;
+  vertical-align: .35em;
+  background: var(--olive);
+  clip-path: polygon(33% 0, 67% 0, 67% 33%, 100% 33%, 100% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 0 67%, 0 33%, 33% 33%);
+}
 .sidebar-header .nav-button { min-height: 32px; }
 .sidebar:not(.sidebar-open) .sidebar-header .nav-button { min-height: 58px; }
 .nav-button {
@@ -73,6 +84,7 @@ button:disabled { cursor: default; opacity: .65; }
 }
 .sidebar-open > .nav-button { min-height: 51px; }
 .nav-button:hover, .recents button:hover { background: #282f1914; }
+.nav-button[aria-current] { background: #b5d46e55; }
 .recents button[aria-current], .chat-list label:has(input:checked) {
   text-decoration: underline;
   text-underline-offset: .2em;

@@ -134,7 +134,7 @@ export default function HomePage() {
         <div className="sidebar-header">
           {sidebarOpen && (
             <button type="button" className="sidebar-title" aria-label="Junimo Assistant — New chat" onClick={() => openChat()}>
-              Junimo<br />Assistant
+              <span className="sidebar-title-accent">Junimo</span><br />Assistant
             </button>
           )}
           <button type="button" className="nav-button" aria-expanded={sidebarOpen}
