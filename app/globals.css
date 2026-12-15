@@ -199,15 +199,17 @@ input::placeholder { color: var(--muted); }
 }
 .conversation-header {
   min-width: 0;
-  padding: 0 5px 12px;
-  border-bottom: 1px solid #4e490450;
+  padding-inline: 5px;
+  color: var(--muted);
+  text-align: center;
 }
 .conversation-header h1 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: clamp(1.125rem, 2.4vw, 1.75rem);
-  font-weight: 600;
+  font-size: clamp(.875rem, 1.15vw, 1.0625rem);
+  font-weight: 500;
+  letter-spacing: normal;
 }
 .conversation-footer { width: 100%; }
 .chat-note { margin: 12px 0 0; font-size: .8rem; text-align: center; color: var(--muted); }
