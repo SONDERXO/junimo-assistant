@@ -202,7 +202,12 @@ export default function HomePage() {
           </section>
         </main>
       ) : activeChat ? (
-        <main className="conversation" aria-label="Conversation">
+        <main className="conversation" aria-labelledby="conversation-title">
+          <header className="conversation-header">
+            <h1 id="conversation-title" title={activeChat.messages[0].content}>
+              {activeChat.messages[0].content}
+            </h1>
+          </header>
           <div className="messages" ref={transcript} tabIndex={0} aria-label="Chat messages" onScroll={(event) => {
             const list = event.currentTarget;
             followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 24;
