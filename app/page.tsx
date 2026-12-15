@@ -4,14 +4,15 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
+import { Icon } from './icons';
 
 type Chat = { id: string; messages: ChatMessage[]; updatedAt: number; error?: string };
 
 const shortcuts = [
-  ['Crop Planner', 'What should I plant this season?'],
-  ['Gift Tracker', 'Can you help me plan gifts for villagers?'],
-  ['Fishing Guide', 'Where should I fish this season?'],
-];
+  ['Crop Planner', 'What should I plant this season?', 'calendar'],
+  ['Gift Tracker', 'Can you help me plan gifts for villagers?', 'mail'],
+  ['Fishing Guide', 'Where should I fish this season?', null],
+] as const;
 
 export default function HomePage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -112,7 +113,7 @@ export default function HomePage() {
         onChange={(event) => setPrompt(event.target.value)}
         placeholder={activeChat ? 'Ask something…' : 'What’s the best crop to plant in the Summer?'}
       />
-      <button className="send" aria-label="Send message" disabled={!prompt.trim() || Boolean(pending)}>→</button>
+      <button className="send" aria-label="Send message" disabled={!prompt.trim() || Boolean(pending)}><Icon name="send" /></button>
     </form>
   );
 
@@ -123,16 +124,16 @@ export default function HomePage() {
           {sidebarOpen && <strong>Junimo<br />Assistant</strong>}
           <button type="button" className="nav-button" aria-expanded={sidebarOpen}
             aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-            onClick={() => setSidebarOpen(!sidebarOpen)}><span aria-hidden="true">☰</span></button>
+            onClick={() => setSidebarOpen(!sidebarOpen)}><Icon name={sidebarOpen ? 'collapse' : 'menu'} /></button>
         </div>
         <button type="button" className="nav-button" aria-label="New chat" onClick={() => openChat()}>
-          <span aria-hidden="true">⊕</span>{sidebarOpen && 'New chat'}
+          <Icon name="add" />{sidebarOpen && 'New chat'}
         </button>
         <button type="button" className="nav-button" aria-label="Chats" onClick={() => {
           setShowHistory(true);
           setSidebarOpen(true);
           setSearch('');
-        }}><span aria-hidden="true">□</span>{sidebarOpen && 'Chats'}</button>
+        }}><Icon name="chat" />{sidebarOpen && 'Chats'}</button>
         {sidebarOpen && (
           <>
             <div className="recents">
@@ -141,7 +142,7 @@ export default function HomePage() {
                 <button type="button" key={chat.id} onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>
               ))}
             </div>
-            <div className="profile"><span aria-hidden="true">○</span> Guest</div>
+            <div className="profile"><span className="avatar"><Icon name="profile" /></span> Guest</div>
           </>
         )}
       </aside>
@@ -167,7 +168,7 @@ export default function HomePage() {
             </div>
           </header>
           <section className="history-panel" aria-label="Chat history">
-            <label className="search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search chats" placeholder="Search chats…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+            <label className="search"><Icon name="search" /><input type="search" aria-label="Search chats" placeholder="Search chats…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
             {matches.length ? (
               <ul className="chat-list">
                 {matches.map((chat) => (
@@ -199,18 +200,21 @@ export default function HomePage() {
               </div>
             )}
           </div>
-          {composer}
+          <div className="conversation-footer">
+            {composer}
+            <p className="chat-note">The AI can make mistakes. It’s important to double-check responses.</p>
+          </div>
         </main>
       ) : (
         <main className="home">
           <h1><span className="sprout" aria-hidden="true">🌱</span> Welcome, farmer</h1>
           {composer}
           <div className="actions shortcuts" aria-label="Suggested prompts">
-            {shortcuts.map(([label, suggestion]) => (
+            {shortcuts.map(([label, suggestion, icon]) => (
               <button type="button" key={label} onClick={() => {
                 setPrompt(suggestion);
                 input.current?.focus();
-              }}>{label}</button>
+              }}>{icon && <Icon name={icon} />}{label}</button>
             ))}
           </div>
         </main>

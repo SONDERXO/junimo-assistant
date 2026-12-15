@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^2.0.96",
+    "@fontsource-variable/dynapuff": "^5.3.1",
+    "@fontsource-variable/pixelify-sans": "^5.3.1",
     "ai": "^6.0.347",
     "next": "^16.0.0",
     "react": "^19.0.0",
