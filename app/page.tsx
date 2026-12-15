@@ -132,7 +132,11 @@ export default function HomePage() {
       {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Dismiss sidebar" onClick={() => setSidebarOpen(false)} />}
       <aside className={sidebarOpen ? 'sidebar sidebar-open' : 'sidebar'} aria-label="Navigation">
         <div className="sidebar-header">
-          {sidebarOpen && <strong>Junimo<br />Assistant</strong>}
+          {sidebarOpen && (
+            <button type="button" className="sidebar-title" aria-label="Junimo Assistant — New chat" onClick={() => openChat()}>
+              Junimo<br />Assistant
+            </button>
+          )}
           <button type="button" className="nav-button" aria-expanded={sidebarOpen}
             aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
             onClick={() => setSidebarOpen(!sidebarOpen)}><Icon name={sidebarOpen ? 'collapse' : 'menu'} /></button>
