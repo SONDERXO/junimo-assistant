@@ -207,6 +207,9 @@ export default function HomePage() {
             <h1 id="conversation-title" title={activeChat.messages[0].content}>
               {activeChat.messages[0].content}
             </h1>
+            <div className="conversation-divider" aria-hidden="true">
+              <span className="junimo" />
+            </div>
           </header>
           <div className="messages" ref={transcript} tabIndex={0} aria-label="Chat messages" onScroll={(event) => {
             const list = event.currentTarget;

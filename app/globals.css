@@ -211,6 +211,21 @@ input::placeholder { color: var(--muted); }
   font-weight: 500;
   letter-spacing: normal;
 }
+.conversation-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(100%, clamp(112px, 18vw, 224px));
+  margin: 6px auto 0;
+}
+.conversation-divider::before, .conversation-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #4e490466);
+}
+.conversation-divider::after { transform: scaleX(-1); }
+.conversation-divider .junimo { width: 17px; }
 .conversation-footer { width: 100%; }
 .chat-note { margin: 12px 0 0; font-size: .8rem; text-align: center; color: var(--muted); }
 .messages {
