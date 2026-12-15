@@ -41,7 +41,6 @@ export default function HomePage() {
     followLatest.current = true;
     setActiveId(id);
     setShowHistory(false);
-    setSidebarOpen(false);
     setPrompt('');
     setSelected(null);
   }
@@ -146,7 +145,6 @@ export default function HomePage() {
         </button>
         <button type="button" className="nav-button" aria-label="Chats" aria-current={showHistory || undefined} onClick={() => {
           setShowHistory(true);
-          setSidebarOpen(window.matchMedia('(width > 820px)').matches);
           setSearch('');
         }}><Icon name="chat" />{sidebarOpen && 'Chats'}</button>
         {sidebarOpen && (
