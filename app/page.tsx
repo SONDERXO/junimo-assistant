@@ -2,8 +2,10 @@
 
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { maxContextMessages, maxPromptLength } from './chat-message';
+import type { ChatMessage } from './chat-message';
 
-type Chat = { id: string; messages: string[]; updatedAt: number };
+type Chat = { id: string; messages: ChatMessage[]; updatedAt: number; error?: string };
 
 const shortcuts = [
   ['Crop Planner', 'What should I plant this season?'],
@@ -19,10 +21,12 @@ export default function HomePage() {
   const [prompt, setPrompt] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[] | null>(null);
+  const [pending, setPending] = useState<{ chatId: string; text: string }>();
+  const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const matches = chats.filter((chat) =>
-    chat.messages[0].toLowerCase().includes(search.trim().toLowerCase()),
+    chat.messages[0].content.toLowerCase().includes(search.trim().toLowerCase()),
   );
 
   function openChat(id?: string) {
@@ -35,16 +39,60 @@ export default function HomePage() {
   function submitPrompt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = prompt.trim();
-    if (!message) return;
+    if (!message || sending.current) return;
 
-    const chat = {
+    const chat: Chat = {
       id: activeChat?.id ?? crypto.randomUUID(),
-      messages: [...(activeChat?.messages ?? []), message],
+      messages: [...(activeChat?.messages ?? []), { role: 'user', content: message }],
       updatedAt: Date.now(),
     };
     setChats((previous) => [chat, ...previous.filter(({ id }) => id !== chat.id)]);
     setActiveId(chat.id);
     setPrompt('');
+    void generateReply(chat);
+  }
+
+  async function generateReply(chat: Chat) {
+    if (sending.current) return;
+    sending.current = true;
+    setPending({ chatId: chat.id, text: '' });
+    setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: undefined } : item));
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: chat.messages.slice(-maxContextMessages) }),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => null);
+        throw new Error(problem?.error ?? 'The chat server could not respond.');
+      }
+      if (!response.body) throw new Error('The chat server returned an empty response.');
+
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let text = '';
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        text += chunk.value;
+        setPending({ chatId: chat.id, text });
+      }
+      if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
+
+      const reply: ChatMessage = { role: 'assistant', content: text };
+      setChats((previous) => previous.map((item) => item.id === chat.id
+        ? { ...item, messages: [...item.messages, reply] }
+        : item));
+    } catch (error) {
+      const message = error instanceof TypeError
+        ? 'The connection was interrupted. Check that the app and Ollama are running, then retry.'
+        : error instanceof Error ? error.message : 'The reply failed. Try again.';
+      setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: message } : item));
+    } finally {
+      sending.current = false;
+      setPending(undefined);
+    }
   }
 
   function deleteSelected() {
@@ -60,10 +108,11 @@ export default function HomePage() {
         ref={input}
         aria-label="Message"
         value={prompt}
+        maxLength={maxPromptLength}
         onChange={(event) => setPrompt(event.target.value)}
         placeholder={activeChat ? 'Ask something…' : 'What’s the best crop to plant in the Summer?'}
       />
-      <button className="send" aria-label="Send message" disabled={!prompt.trim()}>→</button>
+      <button className="send" aria-label="Send message" disabled={!prompt.trim() || Boolean(pending)}>→</button>
     </form>
   );
 
@@ -89,7 +138,7 @@ export default function HomePage() {
             <div className="recents">
               <small>Recents</small>
               {chats.slice(0, 6).map((chat) => (
-                <button type="button" key={chat.id} onClick={() => openChat(chat.id)}>{chat.messages[0]}</button>
+                <button type="button" key={chat.id} onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>
               ))}
             </div>
             <div className="profile"><span aria-hidden="true">○</span> Guest</div>
@@ -127,8 +176,8 @@ export default function HomePage() {
                       <label><input type="checkbox" checked={selected.includes(chat.id)} onChange={(event) => {
                         const checked = event.target.checked;
                         setSelected(checked ? [...selected, chat.id] : selected.filter((id) => id !== chat.id));
-                      }} />{chat.messages[0]}</label>
-                    ) : <button type="button" onClick={() => openChat(chat.id)}>{chat.messages[0]}</button>}
+                      }} />{chat.messages[0].content}</label>
+                    ) : <button type="button" onClick={() => openChat(chat.id)}>{chat.messages[0].content}</button>}
                     <time dateTime={new Date(chat.updatedAt).toISOString()}>{new Date(chat.updatedAt).toLocaleDateString('en-US', { dateStyle: 'long' })}</time>
                   </li>
                 ))}
@@ -138,11 +187,17 @@ export default function HomePage() {
         </main>
       ) : activeChat ? (
         <main className="conversation" aria-label="Conversation">
-          <div className="messages" aria-live="polite">
+          <div className="messages">
             {activeChat.messages.map((message, index) => (
-              <p key={index} className="bubble question">{message}</p>
+              <p key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>{message.content}</p>
             ))}
-            <p className="bubble answer">Your messages are ready. Local AI replies will appear here once Ollama is connected.</p>
+            {pending?.chatId === activeChat.id && <p className="bubble answer">{pending.text || 'Waiting for Ollama…'}</p>}
+            {activeChat.error && (
+              <div className="bubble answer">
+                <div role="alert">{activeChat.error}</div>
+                <div className="actions"><button type="button" disabled={Boolean(pending)} onClick={() => void generateReply(activeChat)}>Retry</button></div>
+              </div>
+            )}
           </div>
           {composer}
         </main>

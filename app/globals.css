@@ -142,7 +142,9 @@ input::placeholder { color: var(--muted); }
   border-radius: 34px;
   box-shadow: var(--shadow);
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
+.bubble .actions { margin-top: 12px; }
 .question { justify-self: end; max-width: 85%; background: #fff477; }
 .answer { justify-self: start; max-width: 78%; background: var(--paper); }
 

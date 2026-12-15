@@ -8,6 +8,8 @@
     "start": "next start"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "^2.0.96",
+    "ai": "^6.0.347",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
