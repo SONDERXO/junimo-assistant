@@ -1,3 +1,33 @@
+.seasons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.seasons button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: #f4ffc95e;
+  font-size: clamp(.8rem, 2.8vw, 1rem);
+}
+.seasons button:hover, .seasons button[aria-pressed='true'] { background: var(--paper); }
+.seasons button[aria-pressed='true'] { border-color: var(--line); font-weight: 600; }
+.seasons span { display: inline-flex; }
+.seasons [data-season='spring'] span { color: #426a35; }
+.seasons [data-season='summer'] span { color: #84600d; }
+.seasons [data-season='fall'] span { color: #8a4428; }
+.seasons [data-season='winter'] span { color: #436775; }
+
+@media (max-width: 430px) {
+  .seasons button { flex-direction: column; }
+}
+
 .fields, .results {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));

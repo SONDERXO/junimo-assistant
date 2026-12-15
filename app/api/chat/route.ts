@@ -2,7 +2,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { streamText } from 'ai';
 import { maxContextMessages, maxPromptLength } from '../../chat-message';
 import type { ChatMessage } from '../../chat-message';
-import { springNotesFor } from '../../spring-crops';
+import { cropNotesFor } from '../../crops';
 
 const ollamaUrl = 'http://127.0.0.1:11434';
 const ollama = createOpenAICompatible({ name: 'ollama', baseURL: `${ollamaUrl}/v1` });
@@ -43,16 +43,16 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
   }
 
-  const springNotes = springNotesFor(messages);
+  const cropReference = cropNotesFor(messages);
   const instructions = 'You are Junimo Assistant, an unofficial Stardew Valley guide. Use the player’s earlier messages to answer follow-up questions. Give concise, practical advice. Say when you are unsure about game mechanics and flag major spoilers.';
   const reply = streamText({
     model: ollama.chatModel(model),
-    system: springNotes ? `${instructions}\n\n${springNotes}` : instructions,
+    system: cropReference ? `${instructions}\n\n${cropReference.notes}` : instructions,
     messages: messages.map(({ role, content }) => ({ role, content })),
     maxOutputTokens: 700,
     maxRetries: 0,
     abortSignal: request.signal,
   });
 
-  return reply.toTextStreamResponse(springNotes ? { headers: { 'X-Junimo-Reference': 'spring-crops' } } : undefined);
+  return reply.toTextStreamResponse(cropReference ? { headers: { 'X-Junimo-Reference': cropReference.season } } : undefined);
 }

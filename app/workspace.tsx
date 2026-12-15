@@ -8,7 +8,8 @@ import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
 import { SidebarChats } from './sidebar-chats';
-import { springReference } from './spring-crops';
+import { cropSeasons, isCropSeason } from './crops';
+import type { CropSeason } from './crops';
 import { CropPlanner } from './crop-planner/planner';
 
 const shortcuts = [
@@ -113,7 +114,8 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
-      if (response.headers.get('X-Junimo-Reference') === 'spring-crops') reply.reference = 'spring-crops';
+      const reference = response.headers.get('X-Junimo-Reference');
+      if (isCropSeason(reference)) reply.reference = reference;
       setChats((previous) => previous.map((item) => item.id === chat.id
         ? { ...item, messages: [...item.messages, reply] }
         : item));
@@ -239,14 +241,18 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             const list = event.currentTarget;
             followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 24;
           }}>
-            {activeChat.messages.map((message, index) => (
-              <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
-                {message.content}
-                {message.reference === 'spring-crops' && (
-                  <div><small>Reference: <a href={springReference}>Stardew Valley Wiki — Spring crops</a></small></div>
-                )}
-              </div>
-            ))}
+            {activeChat.messages.map((message, index) => {
+              const season: CropSeason | undefined = message.reference === 'spring-crops' ? 'spring' : message.reference;
+              const reference = isCropSeason(season) ? cropSeasons[season] : undefined;
+              return (
+                <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
+                  {message.content}
+                  {reference && (
+                    <div><small>Reference: <a href={reference.reference} target="_blank" rel="noreferrer">Stardew Valley Wiki — {reference.label} crops</a></small></div>
+                  )}
+                </div>
+              );
+            })}
             {pending?.chatId === activeChat.id && <p className="bubble answer">{pending.text || 'Waiting for Ollama…'}</p>}
             {activeChat.error && (
               <div className="bubble answer">
