@@ -73,10 +73,9 @@ button:disabled { cursor: default; opacity: .65; }
 }
 .sidebar-open > .nav-button { min-height: 51px; }
 .nav-button:hover, .recents button:hover { background: #282f1914; }
-.nav-button[aria-current], .recents button[aria-current] {
-  background: #b5d46e55;
-  box-shadow: inset 2px 0 var(--olive);
-  font-weight: 600;
+.recents button[aria-current], .chat-list label:has(input:checked) {
+  text-decoration: underline;
+  text-underline-offset: .2em;
 }
 .recents { margin-block: 24px; }
 .recents-heading {
