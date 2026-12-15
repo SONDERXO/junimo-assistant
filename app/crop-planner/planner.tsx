@@ -139,11 +139,11 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
       {invalidCount && <p>Enter a whole seed count from 0 to 10,000.</p>}
       {plan?.late && (
         <p>{crop.growthDays !== null && crop.growthDays < seasonDays
-          ? `Plant by ${label} ${seasonDays - crop.growthDays} to harvest this season.`
-          : `First harvest falls after ${label} ${seasonDays}.`}</p>
+          ? `No harvest this season. Plant by ${label} ${seasonDays - crop.growthDays} to get an estimate.`
+          : `No estimate for this season. The first harvest falls after ${label} ${seasonDays}.`}</p>
       )}
       {plan && !plan.late && plan.quantity === 0 && (
-        <p>{usingInventory ? 'Enter your seed count to see a plan.' : 'Budget is too low to buy one seed.'}</p>
+        <p>{usingInventory ? 'Enter how many seeds you own to estimate the harvest value.' : 'Your budget is too low to buy one seed, so there’s no profit estimate.'}</p>
       )}
       {plan && plan.quantity > 0 && (
         <dl>
@@ -152,9 +152,16 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
           {plan.goldLeft !== null && <div><dt>Gold left</dt><dd>{gold.format(plan.goldLeft)}g</dd></div>}
           {plan.first !== null && <div><dt>First harvest</dt><dd>{label} {plan.first}</dd></div>}
           {plan.harvests > 1 && <div><dt>Harvests through day {plan.last}</dt><dd>{plan.harvests}</dd></div>}
-          <div className={styles.profit}><dt>{usingInventory ? 'Base sale value' : 'Base profit'}</dt>
-            <dd>{plan.value === null ? 'Varies' : `${gold.format(plan.value)}g`}</dd></div>
+          {plan.value === null ? (
+            <div className={styles.profit}><dt>Sale estimate</dt><dd>Varies by harvest</dd></div>
+          ) : (
+            <div className={styles.profit}><dt>{usingInventory ? 'Base sale value' : 'Base profit'}</dt>
+              <dd>{gold.format(plan.value)}g</dd></div>
+          )}
         </dl>
+      )}
+      {usingInventory && plan && plan.quantity > 0 && plan.value !== null && (
+        <p>Sale value before seed costs. The planner doesn’t know what you paid for seeds you already own.</p>
       )}
       {crop.note && <p>{crop.note}</p>}
       {!custom && <a className={styles.source} href={cropSource(crop)} target="_blank" rel="noreferrer">{crop.name} on the wiki</a>}
