@@ -8,9 +8,9 @@ import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
 import { SidebarChats } from './sidebar-chats';
+import { springReference } from './spring-crops';
 
 const shortcuts = [
-  ['Crop Planner', 'What should I plant this season?', 'calendar'],
   ['Gift Tracker', 'Can you help me plan gifts for villagers?', 'mail'],
   ['Fishing Guide', 'Where should I fish this season?', null],
 ] as const;
@@ -110,6 +110,7 @@ export default function HomePage() {
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
+      if (response.headers.get('X-Junimo-Reference') === 'spring-crops') reply.reference = 'spring-crops';
       setChats((previous) => previous.map((item) => item.id === chat.id
         ? { ...item, messages: [...item.messages, reply] }
         : item));
@@ -231,7 +232,12 @@ export default function HomePage() {
             followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 24;
           }}>
             {activeChat.messages.map((message, index) => (
-              <p key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>{message.content}</p>
+              <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
+                {message.content}
+                {message.reference === 'spring-crops' && (
+                  <div><small>Reference: <a href={springReference}>Stardew Valley Wiki — Spring crops</a></small></div>
+                )}
+              </div>
             ))}
             {pending?.chatId === activeChat.id && <p className="bubble answer">{pending.text || 'Waiting for Ollama…'}</p>}
             {activeChat.error && (
@@ -251,6 +257,7 @@ export default function HomePage() {
           <h1><span className="junimo" aria-hidden="true" />Welcome, farmer</h1>
           {composer}
           <div className="actions shortcuts" aria-label="Suggested prompts">
+            <a href="/crop-planner"><Icon name="calendar" />Crop Planner</a>
             {shortcuts.map(([label, suggestion, icon]) => (
               <button type="button" key={label} onClick={() => {
                 setPrompt(suggestion);
