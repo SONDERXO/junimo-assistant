@@ -19,9 +19,10 @@
 * { box-sizing: border-box; }
 :root:has(.planner-view:not([hidden])) { scrollbar-color: var(--olive) var(--paper); }
 :root:has(.conversation) {
+  --conversation-footer-fade: 18px;
   scrollbar-color: var(--olive) var(--field);
   scroll-padding-block: 50px
-    calc(clamp(62px, 8dvh, 86px) + 52px + max(clamp(12px, 3dvh, 32px), env(safe-area-inset-bottom)));
+    calc(clamp(62px, 8dvh, 86px) + 52px + var(--conversation-footer-fade) + max(clamp(12px, 3dvh, 32px), env(safe-area-inset-bottom)));
 }
 body {
   margin: 0;
@@ -68,8 +69,10 @@ button:disabled { cursor: default; opacity: .65; }
   display: flex;
   align-items: center;
   min-height: var(--sidebar-menu-height);
-  margin-block: 2px 16px;
+  margin-bottom: 14px;
+  padding-block: 10px 15px;
   padding-inline-start: calc(var(--sidebar-menu-width) - var(--sidebar-drawer-gutter));
+  border-bottom: 1px solid #52682e33;
   background: var(--sidebar);
 }
 .sidebar-title {
@@ -113,6 +116,7 @@ button:disabled { cursor: default; opacity: .65; }
 }
 .sidebar-toggle:focus-visible { outline-offset: -2px; }
 .sidebar-drawer > .nav-button { min-height: 44px; }
+.sidebar-drawer > .nav-button + .nav-button { margin-top: 4px; }
 .nav-button:hover, .recents button:hover { background: #282f1914; }
 .sidebar-drawer .nav-button[aria-current], .recents .sidebar-chat-link[aria-current] {
   border-radius: 10px;
@@ -195,6 +199,7 @@ button:disabled { cursor: default; opacity: .65; }
   border-radius: 5px;
   background: var(--sidebar);
 }
+.chat-options input:focus { border-color: var(--line); outline: none; }
 .chat-options-actions { display: flex; gap: 4px; }
 
 .group-dialog {
@@ -395,13 +400,21 @@ input::placeholder { color: var(--muted); }
   bottom: 0;
   padding-block: 10px max(clamp(12px, 3dvh, 32px), env(safe-area-inset-bottom));
 }
+.conversation-footer::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 100%;
+  height: var(--conversation-footer-fade);
+  background: linear-gradient(transparent, var(--field));
+  pointer-events: none;
+}
 .chat-note { margin: 12px 0 0; font-size: .8rem; text-align: center; color: var(--muted); }
 .messages {
   display: grid;
   flex: 1;
   align-content: start;
   gap: clamp(12px, 2dvh, 22px);
-  padding: clamp(8px, 2dvh, 22px) 5px;
+  padding: clamp(8px, 2dvh, 22px) 5px max(calc(var(--conversation-footer-fade) + 6px), 2dvh);
 }
 .bubble {
   margin: 0;
