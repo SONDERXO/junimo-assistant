@@ -399,7 +399,7 @@ input::placeholder { color: var(--muted); }
 .conversation-divider .junimo { width: 17px; }
 .conversation-footer {
   bottom: 0;
-  padding-block: 10px var(--conversation-footer-bottom);
+  padding-block: 4px var(--conversation-footer-bottom);
 }
 .conversation-footer::before {
   content: '';

@@ -137,7 +137,6 @@
 .inventory .numberField { margin-top: 4px; }
 .picker {
   --picker-ink: #43572e;
-  --picker-tint: color-mix(in srgb, var(--olive) 14%, var(--paper));
   margin-block: 20px;
   border: 1px solid var(--olive);
   border-radius: 12px;
@@ -153,10 +152,10 @@
   font-weight: 600;
   list-style: none;
   border-radius: 11px;
-  background: var(--picker-tint);
-  color: var(--picker-ink);
+  background: #52682e;
+  color: var(--paper);
 }
-.picker summary:hover { background: color-mix(in srgb, var(--olive) 22%, var(--paper)); }
+.picker summary:hover { background: #3f5129; }
 .picker[open] summary { border-bottom: 1px solid #788f4266; border-end-start-radius: 0; border-end-end-radius: 0; }
 .picker summary::-webkit-details-marker { display: none; }
 .picker summary span { flex: 1; }
