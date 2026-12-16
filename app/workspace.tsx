@@ -210,6 +210,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           title={sidebarOpen ? undefined : 'Planner'} onClick={() => setView('planner')}>
           <Icon name="calendar" />{sidebarOpen && 'Crop Planner'}
         </button>
+        {!sidebarOpen && <span className="sidebar-mark" aria-hidden="true"><span className="junimo" /></span>}
         {sidebarOpen && (
           <SidebarChats chats={chats} activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
             onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))} />
