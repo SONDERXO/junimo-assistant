@@ -42,8 +42,6 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const sidebarMenu = useRef<HTMLButtonElement>(null);
-  const sidebarClose = useRef<HTMLButtonElement>(null);
-  const focusSidebarToggle = useRef(false);
   const previewCloseTimer = useRef<number | undefined>(undefined);
   const followLatest = useRef(true);
   const sidebarOpen = sidebarPinned || sidebarPreview;
@@ -92,12 +90,6 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     page.scrollTop = page.scrollHeight;
   }, [activeId, activeChat?.messages, activeChat?.error, conversationOpen, pendingText, sidebarPinned]);
 
-  useLayoutEffect(() => {
-    if (!focusSidebarToggle.current) return;
-    focusSidebarToggle.current = false;
-    (sidebarPinned ? sidebarClose : sidebarMenu).current?.focus({ preventScroll: true });
-  }, [sidebarPinned]);
-
   useEffect(() => {
     if (!sidebarPreview) return;
 
@@ -115,7 +107,8 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   }, [sidebarPreview]);
 
   function toggleSidebar() {
-    focusSidebarToggle.current = true;
+    window.clearTimeout(previewCloseTimer.current);
+    sidebarMenu.current?.focus({ preventScroll: true });
     setSidebarPreview(false);
     setSidebarPinned((pinned) => !pinned);
   }
@@ -217,7 +210,8 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
 
   return (
     <div className="workspace">
-      {sidebarPinned && <button type="button" className="sidebar-backdrop" aria-label="Dismiss sidebar" onClick={toggleSidebar} />}
+      <button type="button" className="sidebar-backdrop" data-open={sidebarPinned} aria-label="Dismiss sidebar"
+        inert={!sidebarPinned} onClick={toggleSidebar} />
       <div className={sidebarPinned ? 'sidebar-pinned' : undefined}
         onPointerEnter={() => window.clearTimeout(previewCloseTimer.current)}
         onPointerLeave={() => {
@@ -228,21 +222,19 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             setSidebarPreview(false);
           }, 180);
         }}>
-        <aside className="sidebar sidebar-rail" aria-label="Menu" inert={sidebarPinned}>
-          <button type="button" className="nav-button" ref={sidebarMenu} aria-expanded={sidebarPreview}
-            aria-controls="navigation-drawer" aria-label={sidebarPreview ? 'Keep sidebar open' : 'Open sidebar'} title="Menu"
-            onPointerEnter={(event) => { if (event.pointerType === 'mouse') setSidebarPreview(true); }}
-            onClick={toggleSidebar}><Icon name="menu" /></button>
-        </aside>
+        <button type="button" className="nav-button sidebar-toggle" ref={sidebarMenu} aria-expanded={sidebarOpen}
+          aria-controls="navigation-drawer"
+          aria-label={sidebarPinned ? 'Close sidebar' : sidebarPreview ? 'Keep sidebar open' : 'Open sidebar'}
+          title={sidebarPinned ? 'Close' : sidebarPreview ? 'Keep open' : 'Menu'}
+          onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !sidebarPinned) setSidebarPreview(true); }}
+          onClick={toggleSidebar}><Icon name={sidebarPinned ? 'collapse' : 'menu'} /></button>
         <aside id="navigation-drawer"
-          className={`sidebar sidebar-drawer${sidebarOpen ? ' sidebar-open' : ''}${sidebarPreview ? ' sidebar-preview' : ''}`}
+          className={`sidebar-drawer${sidebarOpen ? ' sidebar-open' : ''}${sidebarPreview ? ' sidebar-preview' : ''}`}
           aria-label="Navigation" inert={!sidebarOpen}>
           <div className="sidebar-header">
             <button type="button" className="sidebar-title" aria-label="Junimo Assistant — New chat" onClick={() => openChat()}>
               <span className="sidebar-title-accent">Junimo</span><br />Assistant
             </button>
-            {sidebarPinned && <button type="button" className="nav-button" ref={sidebarClose} aria-label="Close sidebar"
-              aria-controls="navigation-drawer" aria-expanded={true} onClick={toggleSidebar}><Icon name="collapse" /></button>}
           </div>
           <button type="button" className="nav-button" aria-label="New chat" aria-current={(view === 'chat' && !activeChat) || undefined}
             onClick={() => openChat()}>
