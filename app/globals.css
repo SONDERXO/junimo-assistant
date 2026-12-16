@@ -254,14 +254,14 @@ h1 { margin: 0; line-height: 1.15; letter-spacing: -.035em; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-junimo .junimo { animation: junimo-breathe 3s steps(1, end) infinite; }
+  .home-junimo .junimo { animation: junimo-breathe 2.2s steps(1, end) infinite; }
 }
 
 @keyframes junimo-breathe {
-  0%, 100% { transform: none; }
-  16.667%, 83.333% { transform: translateY(-1px); }
-  33.333%, 66.667% { transform: translateY(-2px); }
-  50% { transform: translateY(-3px); }
+  0%, 85%, 100% { transform: none; }
+  14%, 72% { transform: translateY(-1px); }
+  24%, 57% { transform: translateY(-2px); }
+  36% { transform: translateY(-3px); }
 }
 .composer {
   display: flex;

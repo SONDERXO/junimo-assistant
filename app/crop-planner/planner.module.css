@@ -125,7 +125,6 @@
 .card { min-width: 0; }
 .cardHeader { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .card h3 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
-.rank { color: var(--planner-accent); }
 .remove {
   border: 0;
   background: transparent;

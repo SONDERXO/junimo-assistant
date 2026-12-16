@@ -132,7 +132,7 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
   return (
     <section className={styles.card} aria-label={crop.name}>
       <div className={styles.cardHeader}>
-        <h3>{rank && <span className={styles.rank}>{rank}. </span>}{crop.name}</h3>
+        <h3>{rank !== undefined ? `${rank}. ${crop.name}` : crop.name}</h3>
         {onRemove && <button className={styles.remove} type="button" aria-label={`Remove ${crop.name}`} onClick={onRemove}>Remove</button>}
       </div>
       <p>{usingInventory ? 'Seeds on hand' : `${gold.format(crop.seedPrice ?? 0)}g per seed · ${crop.seller ?? 'Pierre’s'}`}
