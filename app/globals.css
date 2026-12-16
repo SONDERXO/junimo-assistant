@@ -20,9 +20,10 @@
 :root:has(.planner-view:not([hidden])) { scrollbar-color: var(--olive) var(--paper); }
 :root:has(.conversation) {
   --conversation-footer-fade: 18px;
+  --conversation-footer-bottom: max(clamp(8px, 1.5dvh, 16px), env(safe-area-inset-bottom));
   scrollbar-color: var(--olive) var(--field);
   scroll-padding-block: 50px
-    calc(clamp(62px, 8dvh, 86px) + 52px + var(--conversation-footer-fade) + max(clamp(12px, 3dvh, 32px), env(safe-area-inset-bottom)));
+    calc(clamp(62px, 8dvh, 86px) + 52px + var(--conversation-footer-fade) + var(--conversation-footer-bottom));
 }
 body {
   margin: 0;
@@ -398,7 +399,7 @@ input::placeholder { color: var(--muted); }
 .conversation-divider .junimo { width: 17px; }
 .conversation-footer {
   bottom: 0;
-  padding-block: 10px max(clamp(12px, 3dvh, 32px), env(safe-area-inset-bottom));
+  padding-block: 10px var(--conversation-footer-bottom);
 }
 .conversation-footer::before {
   content: '';
