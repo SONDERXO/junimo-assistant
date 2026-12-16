@@ -278,7 +278,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       ) : (
         <main className="home">
           <h1>
-            <span key={greetingIndex} className="home-junimo" aria-hidden="true"><span className="junimo" /></span>
+            <span className="home-junimo" aria-hidden="true"><span className="junimo" /></span>
             <span className="home-greeting">{greetings[greetingIndex]}</span>
           </h1>
           {composer}
