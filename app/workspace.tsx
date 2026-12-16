@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
@@ -40,9 +40,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const [pending, setPending] = useState<{ chatId: string; text: string }>();
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
-  const transcript = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const activeChat = chats.find((chat) => chat.id === activeId);
+  const conversationOpen = view === 'chat' && Boolean(activeChat);
+  const pendingText = pending?.chatId === activeChat?.id ? pending?.text : undefined;
   const matches = chats.filter((chat) =>
     chatTitle(chat).toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -63,9 +64,27 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   }, [chats, chatsLoaded]);
 
   useEffect(() => {
-    const list = transcript.current;
-    if (list && followLatest.current) list.scrollTop = list.scrollHeight;
-  }, [activeChat, pending, view]);
+    if (!conversationOpen) return;
+    const page = document.documentElement;
+
+    function trackScroll() {
+      followLatest.current = page.scrollHeight - page.clientHeight - page.scrollTop < 24;
+    }
+
+    window.addEventListener('scroll', trackScroll, { passive: true });
+    return () => window.removeEventListener('scroll', trackScroll);
+  }, [conversationOpen]);
+
+  useLayoutEffect(() => {
+    followLatest.current = true;
+    if (view !== 'chat' || !activeId) window.scrollTo(0, 0);
+  }, [activeId, view]);
+
+  useLayoutEffect(() => {
+    if (!conversationOpen || !followLatest.current) return;
+    const page = document.documentElement;
+    page.scrollTop = page.scrollHeight;
+  }, [activeId, activeChat?.messages, activeChat?.error, conversationOpen, pendingText, sidebarOpen]);
 
   function openChat(id?: string) {
     followLatest.current = true;
@@ -246,10 +265,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               <span className="junimo" />
             </div>
           </header>
-          <div className="messages" ref={transcript} tabIndex={0} aria-label="Chat messages" onScroll={(event) => {
-            const list = event.currentTarget;
-            followLatest.current = list.scrollHeight - list.clientHeight - list.scrollTop < 24;
-          }}>
+          <div className="messages" role="region" aria-label="Chat messages">
             {activeChat.messages.map((message, index) => {
               const season: CropSeason | undefined = message.reference === 'spring-crops' ? 'spring' : message.reference;
               const reference = isCropSeason(season) ? cropSeasons[season] : undefined;
@@ -262,7 +278,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
                 </div>
               );
             })}
-            {pending?.chatId === activeChat.id && <p className="bubble answer">{pending.text || 'Waiting for Ollama…'}</p>}
+            {pendingText !== undefined && <p className="bubble answer">{pendingText || 'Waiting for Ollama…'}</p>}
             {activeChat.error && (
               <div className="bubble answer">
                 <div role="alert">{activeChat.error}</div>
