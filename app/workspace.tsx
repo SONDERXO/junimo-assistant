@@ -40,6 +40,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const [pending, setPending] = useState<{ chatId: string; text: string }>();
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
+  const sidebarMenu = useRef<HTMLButtonElement>(null);
+  const sidebarClose = useRef<HTMLButtonElement>(null);
+  const focusSidebarToggle = useRef(false);
   const followLatest = useRef(true);
   const activeChat = chats.find((chat) => chat.id === activeId);
   const conversationOpen = view === 'chat' && Boolean(activeChat);
@@ -85,6 +88,17 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     const page = document.documentElement;
     page.scrollTop = page.scrollHeight;
   }, [activeId, activeChat?.messages, activeChat?.error, conversationOpen, pendingText, sidebarOpen]);
+
+  useLayoutEffect(() => {
+    if (!focusSidebarToggle.current) return;
+    focusSidebarToggle.current = false;
+    (sidebarOpen ? sidebarClose : sidebarMenu).current?.focus({ preventScroll: true });
+  }, [sidebarOpen]);
+
+  function toggleSidebar() {
+    focusSidebarToggle.current = true;
+    setSidebarOpen((open) => !open);
+  }
 
   function openChat(id?: string) {
     followLatest.current = true;
@@ -181,41 +195,51 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     </form>
   );
 
-  return (
-    <div className="workspace">
-      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Dismiss sidebar" onClick={() => setSidebarOpen(false)} />}
-      <aside className={sidebarOpen ? 'sidebar sidebar-open' : 'sidebar'} aria-label="Navigation">
-        <div className="sidebar-header">
-          {sidebarOpen && (
-            <button type="button" className="sidebar-title" aria-label="Junimo Assistant — New chat" onClick={() => openChat()}>
-              <span className="sidebar-title-accent">Junimo</span><br />Assistant
-            </button>
-          )}
-          <button type="button" className="nav-button" aria-expanded={sidebarOpen}
-            aria-label={sidebarOpen ? 'Close sidebar' : 'Open sidebar'}
-            title={sidebarOpen ? undefined : 'Menu'}
-            onClick={() => setSidebarOpen(!sidebarOpen)}><Icon name={sidebarOpen ? 'collapse' : 'menu'} /></button>
-        </div>
+  function sidebarLinks(expanded: boolean) {
+    return (
+      <>
         <button type="button" className="nav-button" aria-label="New chat" aria-current={(view === 'chat' && !activeChat) || undefined}
-          title={sidebarOpen ? undefined : 'New'}
+          title={expanded ? undefined : 'New'}
           onClick={() => openChat()}>
-          <Icon name="add" />{sidebarOpen && 'New chat'}
+          <Icon name="add" />{expanded && 'New chat'}
         </button>
         <button type="button" className="nav-button" aria-label="Chats" aria-current={view === 'history' || undefined}
-          title={sidebarOpen ? undefined : 'Chats'} onClick={() => {
+          title={expanded ? undefined : 'Chats'} onClick={() => {
           setView('history');
           setSearch('');
-        }}><Icon name="chat" />{sidebarOpen && 'Chats'}</button>
+        }}><Icon name="chat" />{expanded && 'Chats'}</button>
         <button type="button" className="nav-button" aria-label="Crop Planner" aria-current={view === 'planner' || undefined}
-          title={sidebarOpen ? undefined : 'Planner'} onClick={() => setView('planner')}>
-          <Icon name="calendar" />{sidebarOpen && 'Crop Planner'}
+          title={expanded ? undefined : 'Planner'} onClick={() => setView('planner')}>
+          <Icon name="calendar" />{expanded && 'Crop Planner'}
         </button>
-        {!sidebarOpen && <span className="sidebar-mark" aria-hidden="true"><span className="junimo" /></span>}
-        {sidebarOpen && (
-          <SidebarChats chats={chats} activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
-            onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))} />
-        )}
-        {sidebarOpen && storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
+      </>
+    );
+  }
+
+  return (
+    <div className="workspace">
+      {sidebarOpen && <button type="button" className="sidebar-backdrop" aria-label="Dismiss sidebar" onClick={toggleSidebar} />}
+      <aside className="sidebar sidebar-rail" aria-label="Navigation" inert={sidebarOpen}>
+        <button type="button" className="nav-button" ref={sidebarMenu} aria-expanded={false}
+          aria-controls="navigation-drawer" aria-label="Open sidebar" title="Menu" onClick={toggleSidebar}>
+          <Icon name="menu" />
+        </button>
+        <div className="sidebar-shortcuts">{sidebarLinks(false)}</div>
+      </aside>
+      <aside id="navigation-drawer" className={sidebarOpen ? 'sidebar sidebar-drawer sidebar-open' : 'sidebar sidebar-drawer'}
+        aria-label="Navigation" inert={!sidebarOpen}>
+        <div className="sidebar-header">
+          <button type="button" className="sidebar-title" aria-label="Junimo Assistant — New chat" onClick={() => openChat()}>
+            <span className="sidebar-title-accent">Junimo</span><br />Assistant
+          </button>
+          <button type="button" className="nav-button" ref={sidebarClose} aria-label="Close sidebar"
+            aria-controls="navigation-drawer" aria-expanded={true} onClick={toggleSidebar}><Icon name="collapse" /></button>
+        </div>
+        {sidebarLinks(true)}
+        <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
+          activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
+          onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))} />
+        {storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
       </aside>
 
       <CropPlanner hidden={view !== 'planner'} onBack={() => setView('chat')} />
