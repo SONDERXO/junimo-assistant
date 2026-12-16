@@ -339,6 +339,10 @@ input::placeholder { color: var(--muted); }
   top: var(--conversation-top);
   min-width: 0;
   padding: clamp(12px, 3.2dvh, 32px) 5px 10px;
+  background: color-mix(in srgb, var(--sidebar) 68%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #52682e33;
+  border-radius: 0 0 16px 16px;
   color: var(--muted);
   text-align: center;
 }

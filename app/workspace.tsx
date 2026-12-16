@@ -175,7 +175,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         onChange={(event) => setPrompt(event.target.value)}
         placeholder={activeChat ? 'Ask something…' : 'What’s the best crop to plant in the Summer?'}
       />
-      <button className="send" aria-label="Send message" disabled={!prompt.trim() || Boolean(pending)}><Icon name="send" /></button>
+      {prompt.trim() && (
+        <button type="submit" className="send" aria-label="Send message" disabled={Boolean(pending)}><Icon name="send" /></button>
+      )}
     </form>
   );
 
