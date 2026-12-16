@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { FormEvent, RefObject } from 'react';
 import { chatTitle } from './chat-library';
 import type { Chat } from './chat-library';
 import { ChatGroupDialog } from './chat-group-dialog';
@@ -115,7 +115,7 @@ function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss,
           aria-label={`Options for ${chatTitle(chat)}`} aria-expanded={expanded}
           aria-controls={expanded ? `chat-options-${chat.id}` : undefined} onClick={onToggle}>…</button>
       </div>
-      {expanded && <ChatOptions chat={chat} canMove={canMove} onGroup={onGroup} onUpdate={(changes) => {
+      {expanded && <ChatOptions anchor={toggle} chat={chat} canMove={canMove} onGroup={onGroup} onUpdate={(changes) => {
         toggle.current?.focus();
         onUpdate(changes);
       }} />}
@@ -123,7 +123,8 @@ function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss,
   );
 }
 
-function ChatOptions({ chat, canMove, onGroup, onUpdate }: {
+function ChatOptions({ anchor, chat, canMove, onGroup, onUpdate }: {
+  anchor: RefObject<HTMLButtonElement | null>;
   chat: Chat;
   canMove: boolean;
   onGroup: (mode: GroupMode) => void;
@@ -131,6 +132,45 @@ function ChatOptions({ chat, canMove, onGroup, onUpdate }: {
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
+  const dropdown = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const menu = dropdown.current;
+    const trigger = anchor.current;
+    if (!menu?.showPopover || !trigger) return;
+
+    const positionMenu = () => {
+      const edge = 8;
+      const gap = 4;
+      const { top, bottom, right } = trigger.getBoundingClientRect();
+      const { width, height } = menu.getBoundingClientRect();
+      const { clientWidth, clientHeight } = document.documentElement;
+      const spaceBelow = clientHeight - bottom - gap - edge;
+      const spaceAbove = top - gap - edge;
+      const opensAbove = height > spaceBelow && spaceAbove > spaceBelow;
+      const preferredTop = opensAbove ? top - gap - height : bottom + gap;
+      menu.style.top = `${Math.max(edge, Math.min(preferredTop, clientHeight - height - edge))}px`;
+      menu.style.left = `${Math.max(edge, Math.min(right - width, clientWidth - width - edge))}px`;
+    };
+
+    menu.showPopover();
+    positionMenu();
+
+    const sizeObserver = new ResizeObserver(positionMenu);
+    sizeObserver.observe(menu);
+    sizeObserver.observe(trigger);
+    const drawer = trigger.closest('.sidebar-drawer');
+    drawer?.addEventListener('transitionend', positionMenu);
+    window.addEventListener('resize', positionMenu);
+    window.addEventListener('scroll', positionMenu, true);
+    return () => {
+      sizeObserver.disconnect();
+      drawer?.removeEventListener('transitionend', positionMenu);
+      window.removeEventListener('resize', positionMenu);
+      window.removeEventListener('scroll', positionMenu, true);
+      if (menu.matches(':popover-open')) menu.hidePopover();
+    };
+  }, [anchor]);
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -139,7 +179,7 @@ function ChatOptions({ chat, canMove, onGroup, onUpdate }: {
   }
 
   return (
-    <div className="chat-options" id={`chat-options-${chat.id}`}>
+    <div className="chat-options" id={`chat-options-${chat.id}`} ref={dropdown} popover="manual">
       {editing ? (
         <form onSubmit={save}>
           <label>
