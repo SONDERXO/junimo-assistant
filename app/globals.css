@@ -339,8 +339,9 @@ input::placeholder { color: var(--muted); }
   top: var(--conversation-top);
   min-width: 0;
   padding: 5px 5px 6px;
+  background: color-mix(in srgb, var(--field) 76%, var(--olive));
   border-bottom: 1px solid #52682e33;
-  color: var(--muted);
+  color: var(--ink);
   text-align: center;
 }
 .conversation-header h1 {
