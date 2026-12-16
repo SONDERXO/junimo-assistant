@@ -17,6 +17,13 @@ const shortcuts = [
   ['Fishing Guide', 'Where should I fish this season?', null],
 ] as const;
 
+const greetings = [
+  'Good to see you, farmer!',
+  'What’s on the farm today?',
+  'Back in the valley?',
+  'What are we growing?',
+];
+
 type WorkspaceView = 'chat' | 'history' | 'planner';
 
 export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceView }) {
@@ -27,6 +34,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const [storageError, setStorageError] = useState(false);
   const [activeId, setActiveId] = useState<string>();
   const [prompt, setPrompt] = useState('');
+  const [greetingIndex, setGreetingIndex] = useState(0);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[] | null>(null);
   const [pending, setPending] = useState<{ chatId: string; text: string }>();
@@ -61,6 +69,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
 
   function openChat(id?: string) {
     followLatest.current = true;
+    if (id === undefined) setGreetingIndex((current) => (current + 1) % greetings.length);
     setActiveId(id);
     setView('chat');
     setPrompt('');
@@ -268,7 +277,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         </main>
       ) : (
         <main className="home">
-          <h1><span className="junimo" aria-hidden="true" />Welcome, farmer</h1>
+          <h1>
+            <span key={greetingIndex} className="home-junimo" aria-hidden="true"><span className="junimo" /></span>
+            <span className="home-greeting">{greetings[greetingIndex]}</span>
+          </h1>
           {composer}
           <div className="actions shortcuts" aria-label="Suggested prompts">
             <button type="button" onClick={() => setView('planner')}><Icon name="calendar" />Crop Planner</button>
