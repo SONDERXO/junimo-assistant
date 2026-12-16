@@ -43,7 +43,10 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
   return (
     <main className={`planner-view ${styles.planner}`} data-season={season} hidden={hidden} aria-labelledby="planner-title">
       <header className="history-header">
-        <h1 id="planner-title">Crop Planner</h1>
+        <h1 id="planner-title" className={styles.title}>
+          <span className={styles.titleMark} aria-hidden="true"><span className="junimo" /></span>
+          Crop Planner
+        </h1>
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
       </header>
       <div className={styles.seasons} role="group" aria-label="Planting season">
@@ -90,7 +93,9 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
         </section>
       )}
       <section className={styles.recommendations} aria-labelledby="recommendation-title">
-        <h2 id="recommendation-title">Top picks for {label}</h2>
+        <h2 id="recommendation-title" className={styles.seasonHeading}>
+          <Icon name={cropSeasons[season].icon} />Top picks for {label}
+        </h2>
         <p className={styles.note}>{winter ? 'Ranked by minimum sale value per tile. Enter the seeds you have for each crop.'
           : 'Ranked by base profit through day 28 for one planting per crop. Recommendations use Pierre’s Year 1 stock and Strawberry Seeds on festival day.'}</p>
         {recommended.length === 0 && invalidFields.length === 0 && <p>No ranked seed fits this day, budget, and space.</p>}

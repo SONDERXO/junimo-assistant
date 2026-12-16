@@ -3,6 +3,24 @@
 .planner[data-season='fall'] { --planner-accent: #8a4428; }
 .planner[data-season='winter'] { --planner-accent: #436775; }
 
+.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.titleMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(44px, 6vw, 58px);
+  aspect-ratio: 1;
+  border: 1px solid #788f4266;
+  border-radius: 14px;
+  background: var(--sidebar);
+  box-shadow: inset 0 -4px #788f421a;
+}
+.titleMark :global(.junimo) { width: 68%; }
+
 .seasons {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -45,6 +63,8 @@
   background: var(--paper);
   box-shadow: var(--shadow);
 }
+.setup { border-inline-start: 3px solid var(--planner-accent); }
+.setup .fields { grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); }
 .fields label { display: block; margin-bottom: 6px; font-weight: 600; }
 .fields input, .pickerBody input {
   width: 100%;
@@ -77,6 +97,10 @@
 }
 .numberField input::-webkit-inner-spin-button, .numberField input::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .steppers { display: grid; flex: 0 0 36px; border-left: 1px solid #788f4255; }
+@media (hover: hover) {
+  .steppers { opacity: 0; pointer-events: none; }
+  .numberField:hover .steppers, .steppers:has(button:focus-visible) { opacity: 1; pointer-events: auto; }
+}
 .steppers button {
   display: grid;
   min-height: 24px;
@@ -96,10 +120,12 @@
 .fields small { display: block; margin-top: 4px; color: var(--muted); }
 .recommendations { margin-block: 22px; }
 .recommendations h2 { margin: 0; font-size: 1.35rem; font-weight: 600; }
+.seasonHeading { display: flex; align-items: center; gap: 8px; }
+.seasonHeading svg { width: 1em; height: 1em; color: var(--planner-accent); }
 .card { min-width: 0; }
 .cardHeader { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .card h3 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
-.rank { color: var(--muted); }
+.rank { color: var(--planner-accent); }
 .remove {
   border: 0;
   background: transparent;
@@ -110,21 +136,33 @@
 .remove:hover { text-decoration: underline; }
 .inventory, .ownedToggle { display: block; margin-block: 10px; font-size: .9rem; }
 .inventory .numberField { margin-top: 4px; }
-.picker { margin-block: 20px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.picker {
+  --picker-ink: #43572e;
+  --picker-tint: color-mix(in srgb, var(--olive) 14%, var(--paper));
+  margin-block: 20px;
+  border: 1px solid var(--olive);
+  border-radius: 12px;
+  background: var(--paper);
+}
 .picker summary {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 32px;
+  min-height: 52px;
+  padding: 10px 16px;
   cursor: pointer;
   font-weight: 600;
   list-style: none;
-  color: var(--planner-accent);
+  border-radius: 11px;
+  background: var(--picker-tint);
+  color: var(--picker-ink);
 }
+.picker summary:hover { background: color-mix(in srgb, var(--olive) 22%, var(--paper)); }
+.picker[open] summary { border-bottom: 1px solid #788f4266; border-end-start-radius: 0; border-end-end-radius: 0; }
 .picker summary::-webkit-details-marker { display: none; }
 .picker summary span { flex: 1; }
 .picker[open] summary > svg:last-child { transform: rotate(180deg); }
-.picker form, .pickerBody { display: grid; gap: 10px; margin-top: 12px; }
+.picker form, .pickerBody { display: grid; gap: 10px; padding: 12px 16px; }
 .seedList {
   max-height: min(240px, 42dvh);
   margin: 0;
@@ -134,7 +172,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-  scrollbar-color: var(--planner-accent) var(--sidebar);
+  scrollbar-color: var(--olive) var(--sidebar);
 }
 .seedList button {
   display: flex;
@@ -151,9 +189,9 @@
 }
 .seedList button:hover, .seedList button:focus-visible { background: #b5d46e55; }
 .seedList button:focus-visible { outline-offset: -2px; }
-.seedList svg { width: 18px; height: 18px; color: var(--planner-accent); }
-.pickerStatus { margin: 0; color: var(--planner-accent); font-size: .9rem; }
-.pickerStatus:not(:empty) { margin-top: 8px; }
+.seedList svg { width: 18px; height: 18px; color: var(--picker-ink); }
+.pickerStatus { margin: 0; color: var(--picker-ink); font-size: .9rem; }
+.pickerStatus:not(:empty) { padding: 0 16px 12px; }
 .card p, .source, .note { color: var(--muted); font-size: .95rem; }
 .card dl div { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .card dd { margin: 0; text-align: end; }
