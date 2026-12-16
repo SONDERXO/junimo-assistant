@@ -33,7 +33,7 @@ export function cropNotesFor(messages: ChatMessage[]) {
     .map((question) => seasonIn(question) ?? namedCropSeason(question)).filter(Boolean).at(-1);
   const season = mentioned === 'autumn' ? 'fall' : mentioned;
   const cropTopic = /\b(crops?|seeds?|plant(?:ing)?|harvest(?:ing)?|grow(?:ing)?)\b/;
-  const followUp = /\b(?:budget|gold|tiles?|day\s*\d+)\b|\d+\s*g\b|\b(?:what about|how about|and)\s+(?:spring|summer|fall|autumn|winter)[?!. ]*$/;
+  const followUp = /\b(?:budget|gold|tiles?|day\s*\d+)\b|\d+\s*g\b|(?:^|\b(?:what about|how about|and)\s+)(?:spring|summer|fall|autumn|winter)(?:\s+\d{1,2})?[?!. ]*$/;
   const previousCropQuestion = previousQuestions.slice(-2).some((question) => cropTopic.test(question) || namedCropSeason(question));
   if (!isCropSeason(season) || !(namedSeason || cropTopic.test(latest) || (followUp.test(latest) && previousCropQuestion))) return undefined;
 
@@ -62,6 +62,17 @@ export function seedLabel(crop: CropSeed) {
 
 export function cropSource(crop: CropSeed) {
   return crop.source ?? `${wiki}/${crop.name.replaceAll(' ', '_')}`;
+}
+
+export function seedPriceAnswerFor(question: string, season: CropSeason) {
+  const lookup = /^how much (?:do|does) (.+?) (?:seeds?|starters?|bulbs?) cost(?: at pierre['’]s(?: general store)?)?\??$/i.exec(question.trim());
+  if (!lookup) return undefined;
+
+  const name = lookup[1].toLowerCase();
+  const crop = cropCatalog.find((item) => item.name.toLowerCase() === name && item.seasons.includes(season));
+  if (!crop || crop.seedPrice === null || crop.seller) return undefined;
+
+  return `Pierre’s charges ${crop.seedPrice}g each for ${seedLabel(crop)}.`;
 }
 
 export function planCrop(crop: CropSeed, { day, budget, tiles }: Plot, owned?: number) {

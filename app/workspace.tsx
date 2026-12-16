@@ -9,7 +9,7 @@ import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
 import { SidebarChats } from './sidebar-chats';
 import { cropSeasons, isCropSeason } from './crops';
-import type { CropSeason } from './crops';
+import { isWikiReference, wikiSource } from './wiki-notes';
 import { CropPlanner } from './crop-planner/planner';
 
 const shortcuts = [
@@ -145,6 +145,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     sending.current = true;
     setPending({ chatId: chat.id, text: '' });
     setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: undefined } : item));
+    let pendingFrame: number | undefined;
 
     try {
       const response = await fetch('/api/chat', {
@@ -164,13 +165,18 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         const chunk = await reader.read();
         if (chunk.done) break;
         text += chunk.value;
-        setPending({ chatId: chat.id, text });
+        if (pendingFrame === undefined) {
+          pendingFrame = requestAnimationFrame(() => {
+            pendingFrame = undefined;
+            setPending({ chatId: chat.id, text });
+          });
+        }
       }
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
       const reference = response.headers.get('X-Junimo-Reference');
-      if (isCropSeason(reference)) reply.reference = reference;
+      if (isCropSeason(reference) || isWikiReference(reference)) reply.reference = reference;
       setChats((previous) => previous.map((item) => item.id === chat.id
         ? { ...item, messages: [...item.messages, reply] }
         : item));
@@ -180,6 +186,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         : error instanceof Error ? error.message : 'The reply failed. Try again.';
       setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: message } : item));
     } finally {
+      if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
       sending.current = false;
       setPending(undefined);
     }
@@ -308,18 +315,20 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           </header>
           <div className="messages" role="region" aria-label="Chat messages">
             {activeChat.messages.map((message, index) => {
-              const season: CropSeason | undefined = message.reference === 'spring-crops' ? 'spring' : message.reference;
-              const reference = isCropSeason(season) ? cropSeasons[season] : undefined;
+              const id = message.reference === 'spring-crops' ? 'spring' : message.reference;
+              const reference = isWikiReference(id) ? wikiSource(id) : isCropSeason(id) ? {
+                title: `${cropSeasons[id].label} crops`, url: cropSeasons[id].reference,
+              } : undefined;
               return (
                 <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
                   {message.content}
                   {reference && (
-                    <div><small>Reference: <a href={reference.reference} target="_blank" rel="noreferrer">Stardew Valley Wiki — {reference.label} crops</a></small></div>
+                    <div><small>Reference: <a href={reference.url} target="_blank" rel="noreferrer">Stardew Valley Wiki — {reference.title}</a></small></div>
                   )}
                 </div>
               );
             })}
-            {pendingText !== undefined && <p className="bubble answer">{pendingText || 'Waiting for Ollama…'}</p>}
+            {pendingText !== undefined && <p className="bubble answer">{pendingText || 'Checking wiki notes…'}</p>}
             {activeChat.error && (
               <div className="bubble answer">
                 <div role="alert">{activeChat.error}</div>

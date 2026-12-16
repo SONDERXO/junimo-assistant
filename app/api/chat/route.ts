@@ -2,7 +2,8 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { streamText } from 'ai';
 import { maxContextMessages, maxPromptLength } from '../../chat-message';
 import type { ChatMessage } from '../../chat-message';
-import { cropNotesFor } from '../../crops';
+import { cropNotesFor, seedPriceAnswerFor } from '../../crops';
+import { wikiNotesFor } from '../../wiki-notes';
 
 const ollamaUrl = 'http://127.0.0.1:11434';
 const ollama = createOpenAICompatible({ name: 'ollama', baseURL: `${ollamaUrl}/v1` });
@@ -24,6 +25,22 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Send a valid conversation ending in a question.' }, { status: 400 });
   }
 
+  const wikiReference = wikiNotesFor(messages);
+  const cropReference = wikiReference ? undefined : cropNotesFor(messages);
+  const reference = wikiReference?.id ?? cropReference?.season;
+  const notes = wikiReference?.notes ?? cropReference?.notes;
+  const latest = messages.at(-1)?.content ?? '';
+  if (!reference || !notes) {
+    const needsSeason = /\b(?:which|what|best)\b.*\b(?:crops?|seeds?|plant)\b/i.test(latest);
+    return new Response(needsSeason
+      ? 'Which season are you in? I can use the Stardew Valley Wiki crop notes to suggest what to plant.'
+      : 'I don’t have a verified Stardew Valley Wiki note for that question yet. Try naming the crop, fish, villager, or mechanic you’re asking about.');
+  }
+
+  const answer = wikiReference?.answer ?? (cropReference && seedPriceAnswerFor(latest, cropReference.season));
+  const headers = { 'X-Junimo-Reference': reference };
+  if (answer) return new Response(answer, { headers });
+
   const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
   const modelInfo = await fetch(`${ollamaUrl}/api/show`, {
     method: 'POST',
@@ -43,16 +60,15 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
   }
 
-  const cropReference = cropNotesFor(messages);
-  const instructions = 'You are Junimo Assistant, an unofficial Stardew Valley guide. Use the player’s earlier messages to answer follow-up questions. Give concise, practical advice. Say when you are unsure about game mechanics and flag major spoilers.';
+  const instructions = 'You are Junimo Assistant. Use the conversation for context and the verified Stardew Valley Wiki notes below for game facts. If the notes do not answer the question, say what you could not verify. Ask one focused question if player context is missing. Lead with the answer in plain text. For a simple question, use one to three short sentences. Flag major spoilers and let the app provide the source link.';
   const reply = streamText({
     model: ollama.chatModel(model),
-    system: cropReference ? `${instructions}\n\n${cropReference.notes}` : instructions,
+    system: `${instructions}\n\n${notes}`,
     messages: messages.map(({ role, content }) => ({ role, content })),
-    maxOutputTokens: 700,
+    maxOutputTokens: 320,
     maxRetries: 0,
     abortSignal: request.signal,
   });
 
-  return reply.toTextStreamResponse(cropReference ? { headers: { 'X-Junimo-Reference': cropReference.season } } : undefined);
+  return reply.toTextStreamResponse({ headers });
 }
