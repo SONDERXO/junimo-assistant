@@ -1,11 +1,31 @@
-const charactersPerSecond = 90;
-const catchUpSeconds = 2.2;
+const charactersPerSecond = 100;
+const catchUpSeconds = 1.6;
+
+export function createReplyProgress(chatId: string) {
+  let text = '';
+  const listeners = new Set<() => void>();
+  return {
+    chatId,
+    getSnapshot: () => text,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    show(partial: string) {
+      text = partial;
+      listeners.forEach((listener) => listener());
+    },
+  };
+}
+
+export type ReplyProgress = ReturnType<typeof createReplyProgress>;
 
 export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, onText: (text: string) => void) {
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const characters: string[] = [];
   let shown = 0;
+  let visibleText = '';
   let pace = charactersPerSecond;
   let progress = 0;
   let lastFrame = 0;
@@ -14,8 +34,9 @@ export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, o
 
   function showThrough(end: number) {
     if (end > shown) {
+      visibleText += characters.slice(shown, end).join('');
       shown = end;
-      onText(characters.slice(0, shown).join(''));
+      onText(visibleText);
     }
 
     if (shown === characters.length) {
@@ -65,7 +86,7 @@ export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, o
     if (shown < characters.length) {
       await new Promise<void>((resolve) => { finishTyping = resolve; });
     }
-    return characters.join('');
+    return visibleText;
   } finally {
     if (frame !== undefined) cancelAnimationFrame(frame);
     document.removeEventListener('visibilitychange', revealInBackground);

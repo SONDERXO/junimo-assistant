@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
-import { readReply } from './chat-reply';
+import { createReplyProgress, readReply } from './chat-reply';
+import type { ReplyProgress } from './chat-reply';
 import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
@@ -27,6 +28,17 @@ const greetings = [
 
 type WorkspaceView = 'chat' | 'history' | 'planner';
 
+function scrollToLatest() {
+  const page = document.documentElement;
+  const end = page.scrollHeight - page.clientHeight;
+  if (page.scrollTop < end) page.scrollTop = end;
+}
+
+function LiveReply({ progress }: { progress: ReplyProgress }) {
+  const text = useSyncExternalStore(progress.subscribe, progress.getSnapshot);
+  return <p className={text ? 'bubble answer reply-typing' : 'bubble answer'}>{text || 'Junimo is thinking…'}</p>;
+}
+
 export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceView }) {
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [sidebarPreview, setSidebarPreview] = useState(false);
@@ -39,16 +51,16 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const [greetingIndex, setGreetingIndex] = useState(0);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[] | null>(null);
-  const [pending, setPending] = useState<{ chatId: string; text: string }>();
+  const [pending, setPending] = useState<ReplyProgress>();
   const sending = useRef(false);
   const input = useRef<HTMLInputElement>(null);
+  const messageList = useRef<HTMLDivElement>(null);
   const sidebarMenu = useRef<HTMLButtonElement>(null);
   const previewCloseTimer = useRef<number | undefined>(undefined);
   const followLatest = useRef(true);
   const sidebarOpen = sidebarPinned || sidebarPreview;
   const activeChat = chats.find((chat) => chat.id === activeId);
   const conversationOpen = view === 'chat' && Boolean(activeChat);
-  const pendingText = pending?.chatId === activeChat?.id ? pending?.text : undefined;
   const matches = chats.filter((chat) =>
     chatTitle(chat).toLowerCase().includes(search.trim().toLowerCase()),
   );
@@ -86,10 +98,19 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   }, [activeId, view]);
 
   useLayoutEffect(() => {
-    if (!conversationOpen || !followLatest.current) return;
-    const page = document.documentElement;
-    page.scrollTop = page.scrollHeight;
-  }, [activeId, activeChat?.messages, activeChat?.error, conversationOpen, pendingText, sidebarPinned]);
+    if (conversationOpen && followLatest.current) scrollToLatest();
+  }, [activeId, activeChat?.messages, activeChat?.error, conversationOpen, sidebarPinned]);
+
+  useEffect(() => {
+    const list = messageList.current;
+    if (!conversationOpen || !list) return;
+
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) scrollToLatest();
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [conversationOpen]);
 
   useEffect(() => {
     if (!sidebarPreview) return;
@@ -144,7 +165,8 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   async function generateReply(chat: Chat) {
     if (sending.current) return;
     sending.current = true;
-    setPending({ chatId: chat.id, text: '' });
+    const progress = createReplyProgress(chat.id);
+    setPending(progress);
     setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: undefined } : item));
 
     try {
@@ -159,7 +181,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       }
       if (!response.body) throw new Error('The chat server returned an empty response.');
 
-      const text = await readReply(response.body, (partial) => setPending({ chatId: chat.id, text: partial }));
+      const text = await readReply(response.body, progress.show);
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
@@ -300,7 +322,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               <span className="junimo" />
             </div>
           </header>
-          <div className="messages" role="region" aria-label="Chat messages">
+          <div ref={messageList} className="messages" role="region" aria-label="Chat messages">
             {activeChat.messages.map((message, index) => {
               const id = message.reference === 'spring-crops' ? 'spring' : message.reference;
               const reference = isWikiReference(id) ? wikiSource(id) : isCropSeason(id) ? {
@@ -315,9 +337,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
                 </div>
               );
             })}
-            {pendingText !== undefined && (
-              <p className={pendingText ? 'bubble answer reply-typing' : 'bubble answer'}>{pendingText || 'Junimo is thinking…'}</p>
-            )}
+            {pending?.chatId === activeChat.id && <LiveReply progress={pending} />}
             {activeChat.error && (
               <div className="bubble answer">
                 <div role="alert">{activeChat.error}</div>
