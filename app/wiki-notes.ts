@@ -109,21 +109,8 @@ export function wikiNotesFor(messages: ChatMessage[]) {
   }
 
   if (!id) return undefined;
-  const spotQuestion = seasonFollowUp ? previous : latest;
-  const asksForSpot = /\b(?:where (?:can|should|do) i fish|fishing spots?|places? to fish)\b/i.test(spotQuestion);
-  const hasLocationConstraint = /\b(?:evening|night|tonight|ocean|river|beach|pond|bundle|quest|legendary|profit|money)\b/i.test(spotQuestion);
-  if (id === 'fish' && asksForSpot && !hasLocationConstraint) {
-    if (/\bthis season\b/i.test(latest) && !/\b(?:spring|summer|fall|autumn|winter)\b/i.test(`${previous} ${latest}`)) {
-      return { id, notes: wikiNotes.fish.notes, answer: 'Which season are you in? I can suggest a fishing spot from the wiki notes.' };
-    }
-    return { id: 'largemouth-bass' as const, notes: wikiNotes['largemouth-bass'].notes, answer: wikiNotes['largemouth-bass'].notes };
-  }
-
   const { title, notes } = wikiNotes[id];
-  const giftLookup = villagers.includes(id) && /\b(?:loves?|loved|birthdays?|gifts? (?:for|to))\b/i.test(latest) &&
-    !/\b(?:hates?|dislikes?|avoid|neutral)\b/i.test(latest);
-  const fishLookup = fish.includes(id) && /\b(?:catch|hook|time|season|weather)\b/i.test(latest) &&
-    !/\b(?:buy|sell|price|bait|pond|bundle)\b|\bhow many\b/i.test(latest);
-  const minesLookup = id === 'mines' && /\b(?:opens?|unlock|elevator|checkpoints?)\b/i.test(latest);
-  return { id, notes: `${title}\n${notes}`, answer: giftLookup || fishLookup || minesLookup ? notes : undefined };
+  const needsSeason = id === 'fish' && /\bthis season\b/i.test(latest) &&
+    !questions.some(({ content }) => /\b(?:spring|summer|fall|autumn|winter)\b/i.test(content));
+  return { id, notes: `${title}\n${notes}`, needsSeason };
 }

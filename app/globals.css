@@ -445,6 +445,8 @@ input::placeholder { color: var(--muted); }
 .bubble .actions { margin-top: 12px; }
 .question { justify-self: end; max-width: 85%; padding-inline: clamp(16px, 2.2vw, 32px); background: #fff672; }
 .answer { justify-self: start; max-width: min(88%, 729px); padding: clamp(14px, 2.2vw, 26px); background: var(--paper); }
+.chat-reference, .chat-reference a { color: var(--muted); }
+.chat-reference a:hover { color: var(--ink); }
 @media (prefers-reduced-motion: no-preference) {
   .reply-typing::after {
     content: '';

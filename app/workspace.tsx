@@ -332,7 +332,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
                 <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
                   {message.content}
                   {reference && (
-                    <div><small>Reference: <a href={reference.url} target="_blank" rel="noreferrer">Stardew Valley Wiki — {reference.title}</a></small></div>
+                    <div className="chat-reference"><small>Reference: <a href={reference.url} target="_blank" rel="noreferrer">Stardew Valley Wiki — {reference.title}</a></small></div>
                   )}
                 </div>
               );
