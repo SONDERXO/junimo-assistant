@@ -3,6 +3,7 @@ import type { FormEvent, RefObject } from 'react';
 import { chatTitle } from './chat-library';
 import type { Chat } from './chat-library';
 import { ChatGroupDialog } from './chat-group-dialog';
+import { ChatDeleteDialog } from './chat-delete-dialog';
 
 type ChatChanges = Partial<Pick<Chat, 'title' | 'pinned' | 'group'>>;
 type GroupMode = 'create' | 'move';
@@ -12,12 +13,15 @@ type Props = {
   activeId?: string;
   onOpen: (id: string) => void;
   onUpdate: (id: string, changes: ChatChanges) => void;
+  onDelete: (id: string) => void;
 };
 
-export function SidebarChats({ chats, activeId, onOpen, onUpdate }: Props) {
+export function SidebarChats({ chats, activeId, onOpen, onUpdate, onDelete }: Props) {
   const [menuId, setMenuId] = useState<string>();
   const [groupAction, setGroupAction] = useState<{ id: string; mode: GroupMode }>();
+  const [deleteId, setDeleteId] = useState<string>();
   const groupChat = chats.find((chat) => chat.id === groupAction?.id);
+  const deleteChat = chats.find((chat) => chat.id === deleteId);
   const pinned = chats.filter((chat) => chat.pinned);
   const groups = [...new Set(chats.flatMap((chat) => chat.group ? [chat.group] : []))]
     .sort((a, b) => a.localeCompare(b));
@@ -35,6 +39,10 @@ export function SidebarChats({ chats, activeId, onOpen, onUpdate }: Props) {
       onGroup={(mode) => {
         setMenuId(undefined);
         setGroupAction({ id: chat.id, mode });
+      }}
+      onDelete={() => {
+        setMenuId(undefined);
+        setDeleteId(chat.id);
       }}
       onUpdate={(changes) => { onUpdate(chat.id, changes); setMenuId(undefined); }} />;
   }
@@ -71,11 +79,18 @@ export function SidebarChats({ chats, activeId, onOpen, onUpdate }: Props) {
             document.getElementById(`chat-options-toggle-${groupChat.id}`)?.focus();
           }} />
       )}
+      {deleteChat && (
+        <ChatDeleteDialog title={chatTitle(deleteChat)} onClose={(confirmed) => {
+          setDeleteId(undefined);
+          if (confirmed) onDelete(deleteChat.id);
+          else document.getElementById(`chat-options-toggle-${deleteChat.id}`)?.focus({ preventScroll: true });
+        }} />
+      )}
     </div>
   );
 }
 
-function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss, onOpen, onUpdate, onGroup }: {
+function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss, onOpen, onUpdate, onGroup, onDelete }: {
   chat: Chat;
   current: boolean;
   canMove: boolean;
@@ -85,6 +100,7 @@ function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss,
   onOpen: () => void;
   onUpdate: (changes: ChatChanges) => void;
   onGroup: (mode: GroupMode) => void;
+  onDelete: () => void;
 }) {
   const row = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
@@ -115,7 +131,7 @@ function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss,
           aria-label={`Options for ${chatTitle(chat)}`} aria-expanded={expanded}
           aria-controls={expanded ? `chat-options-${chat.id}` : undefined} onClick={onToggle}>…</button>
       </div>
-      {expanded && <ChatOptions anchor={toggle} chat={chat} canMove={canMove} onGroup={onGroup} onUpdate={(changes) => {
+      {expanded && <ChatOptions anchor={toggle} chat={chat} canMove={canMove} onGroup={onGroup} onDelete={onDelete} onUpdate={(changes) => {
         toggle.current?.focus();
         onUpdate(changes);
       }} />}
@@ -123,12 +139,13 @@ function SidebarChatRow({ chat, current, canMove, expanded, onToggle, onDismiss,
   );
 }
 
-function ChatOptions({ anchor, chat, canMove, onGroup, onUpdate }: {
+function ChatOptions({ anchor, chat, canMove, onGroup, onUpdate, onDelete }: {
   anchor: RefObject<HTMLButtonElement | null>;
   chat: Chat;
   canMove: boolean;
   onGroup: (mode: GroupMode) => void;
   onUpdate: (changes: ChatChanges) => void;
+  onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState('');
@@ -198,6 +215,7 @@ function ChatOptions({ anchor, chat, canMove, onGroup, onUpdate }: {
           <button type="button" onClick={() => onGroup('create')}>New group</button>
           {canMove && <button type="button" onClick={() => onGroup('move')}>Move to group</button>}
           {chat.group && <button type="button" onClick={() => onUpdate({ group: undefined })}>Remove from group</button>}
+          <button type="button" className="chat-delete-option" onClick={onDelete}>Delete chat</button>
         </>
       )}
     </div>

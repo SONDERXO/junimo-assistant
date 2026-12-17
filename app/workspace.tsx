@@ -52,8 +52,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[] | null>(null);
   const [pending, setPending] = useState<ReplyProgress>();
-  const sending = useRef(false);
+  const replyRequest = useRef<{ chatId: string; controller: AbortController } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const messageList = useRef<HTMLDivElement>(null);
   const sidebarMenu = useRef<HTMLButtonElement>(null);
   const previewCloseTimer = useRef<number | undefined>(undefined);
@@ -147,7 +148,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   function submitPrompt(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = prompt.trim();
-    if (!message || sending.current) return;
+    if (!message || replyRequest.current) return;
 
     followLatest.current = true;
     const chat: Chat = {
@@ -163,8 +164,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   }
 
   async function generateReply(chat: Chat) {
-    if (sending.current) return;
-    sending.current = true;
+    if (replyRequest.current) return;
+    const controller = new AbortController();
+    replyRequest.current = { chatId: chat.id, controller };
     const progress = createReplyProgress(chat.id);
     setPending(progress);
     setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: undefined } : item));
@@ -174,6 +176,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ messages: chat.messages.slice(-maxContextMessages) }),
+        signal: controller.signal,
       });
       if (!response.ok) {
         const problem = await response.json().catch(() => null);
@@ -191,21 +194,26 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         ? { ...item, messages: [...item.messages, reply] }
         : item));
     } catch (error) {
+      if (controller.signal.aborted) return;
       const message = error instanceof TypeError
         ? 'The connection was interrupted. Check that the app and Ollama are running, then retry.'
         : error instanceof Error ? error.message : 'The reply failed. Try again.';
       setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: message } : item));
     } finally {
-      sending.current = false;
+      replyRequest.current = null;
       setPending(undefined);
     }
   }
 
-  function deleteSelected() {
-    if (!selected?.length) return;
-    setChats((previous) => previous.filter(({ id }) => !selected.includes(id)));
-    if (activeId && selected.includes(activeId)) setActiveId(undefined);
-    setSelected(null);
+  function deleteChats(ids: string[]) {
+    const request = replyRequest.current;
+    if (request && ids.includes(request.chatId)) request.controller.abort();
+    setChats((previous) => previous.filter(({ id }) => !ids.includes(id)));
+    setSelected((previous) => previous?.filter((id) => !ids.includes(id)) ?? null);
+    if (activeId && ids.includes(activeId)) {
+      setActiveId(undefined);
+      setPrompt('');
+    }
   }
 
   const composer = (
@@ -267,7 +275,11 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           </button>
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
             activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
-            onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))} />
+            onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))}
+            onDelete={(id) => {
+              deleteChats([id]);
+              sidebarMenu.current?.focus({ preventScroll: true });
+            }} />
           {storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
         </aside>
       </div>
@@ -282,7 +294,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
                 <>
                   <span aria-live="polite">{selected.length} selected</span>
                   <button type="button" onClick={() => setSelected([...new Set([...selected, ...matches.map(({ id }) => id)])])} disabled={!matches.length}>Select All</button>
-                  <button type="button" onClick={deleteSelected} disabled={!selected.length}>Delete</button>
+                  <button type="button" onClick={() => { deleteChats(selected); setSelected(null); }} disabled={!selected.length}>Delete</button>
                   <button type="button" onClick={() => setSelected(null)}>Cancel</button>
                 </>
               ) : (
@@ -294,7 +306,17 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             </div>
           </header>
           <section className="history-panel" aria-label="Chat history">
-            <label className="search"><Icon name="search" /><input type="search" aria-label="Search chats" placeholder="Search chats…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+            <div className="search">
+              <label htmlFor="chat-search"><Icon name="search" /></label>
+              <input ref={searchInput} id="chat-search" type="search" aria-label="Search chats" placeholder="Search chats…" value={search}
+                onChange={(event) => setSearch(event.target.value)} />
+              {search && (
+                <button type="button" className="search-clear" aria-label="Clear search" onClick={() => {
+                  setSearch('');
+                  searchInput.current?.focus();
+                }}><Icon name="close" /></button>
+              )}
+            </div>
             {matches.length ? (
               <ul className="chat-list">
                 {matches.map((chat) => (

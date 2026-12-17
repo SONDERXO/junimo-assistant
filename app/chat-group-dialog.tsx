@@ -26,7 +26,7 @@ export function ChatGroupDialog({ mode, groups, currentGroup, onSave, onClose }:
   }
 
   return (
-    <dialog className="group-dialog" ref={dialog} aria-labelledby="group-dialog-title" onClose={onClose}
+    <dialog className="chat-dialog group-dialog" ref={dialog} aria-labelledby="group-dialog-title" onClose={onClose}
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}>
@@ -52,8 +52,8 @@ export function ChatGroupDialog({ mode, groups, currentGroup, onSave, onClose }:
           </label>
         )}
         {duplicate && <p id="group-name-error" role="status">A group with that name already exists.</p>}
-        <div className="actions group-dialog-actions">
-          <button type="button" className="group-dialog-cancel" onClick={() => dialog.current?.close()}>Cancel</button>
+        <div className="actions chat-dialog-actions">
+          <button type="button" className="chat-dialog-cancel" onClick={() => dialog.current?.close()}>Cancel</button>
           <button type="submit" disabled={!name || duplicate}>{creating ? 'Create' : 'Move'}</button>
         </div>
       </form>
