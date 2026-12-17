@@ -1,116 +1,212 @@
+import { isCompoundQuestion } from './chat-message';
 import type { ChatMessage } from './chat-message';
+import { cropCatalog } from './crop-catalog';
+import type { CropSeason } from './crop-catalog';
+import { cropSource, seasonIn } from './crops';
+import { fish, guides, villagers } from './wiki-data';
+import type { FishFacts, FishingSpot, GiftFacts } from './wiki-data';
 
 const wiki = 'https://stardewvalleywiki.com/';
+const maxNotes = 3;
+const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|hates?|favou?rites?)\b/i;
+const fishTopic = /\b(?:fish|fishing|fishes|catch|hook)\b/i;
+const followUp = /^(?:and\b|what about\b|how about\b|does (?:he|she|they)\b|(?:where|when) (?:in|during)\b|(?:where|when|can)\b.*\b(?:it|them)\b)|^(?:spring|summer|fall|autumn|winter)\W*$/i;
 
-const wikiNotes = {
-  friendship: {
-    title: 'Friendship and gifts', page: 'Friendship#Gifts',
-    notes: 'A villager normally accepts one gift per day and two per week. The gifting week starts on Sunday. Birthdays allow an extra gift after reaching the weekly limit. The Social tab has a Gift Log for each villager.',
-  },
-  abigail: {
-    title: 'Abigail', page: 'Abigail#Gifts',
-    notes: 'Abigail’s birthday is Fall 13. Her loved gifts include Amethyst, Pumpkin, Chocolate Cake, Pufferfish, and Spicy Eel. Amethyst can be found in the Mines.',
-  },
-  leah: {
-    title: 'Leah', page: 'Leah#Gifts',
-    notes: 'Leah’s birthday is Winter 23. Her loved gifts include Salad, Goat Cheese, Wine, Truffle, and Vegetable Medley. The Stardrop Saloon sells Salad.',
-  },
-  sebastian: {
-    title: 'Sebastian', page: 'Sebastian#Gifts',
-    notes: 'Sebastian’s birthday is Winter 10. His loved gifts include Frozen Tear, Obsidian, Pumpkin Soup, Sashimi, and Void Egg. Frozen Tears are found in the Mines.',
-  },
-  shane: {
-    title: 'Shane', page: 'Shane#Gifts',
-    notes: 'Shane’s birthday is Spring 20. He loves Hot Pepper, Pizza, Pepper Poppers, and Beer. Hot Peppers grow in summer. Pizza is sold at the Stardrop Saloon.',
-  },
-  penny: {
-    title: 'Penny', page: 'Penny#Gifts',
-    notes: 'Penny’s birthday is Fall 2. Her loved gifts include Diamond, Emerald, Melon, and Poppy. She hates Rabbit’s Foot.',
-  },
-  emily: {
-    title: 'Emily', page: 'Emily#Gifts',
-    notes: 'Emily’s birthday is Spring 27. Her loved gifts include Cloth, Wool, Amethyst, Aquamarine, Emerald, Jade, Ruby, and Topaz.',
-  },
-  fish: {
-    title: 'Fish by season and location', page: 'Fish#Fishing_Pole_Fish',
-    notes: 'Fish availability depends on the water, season, time, and weather. At the Mountain Lake, Largemouth Bass is available every season from 6 AM to 7 PM in any weather. Try the town or forest river for Catfish on rainy spring or fall days from 6 AM to midnight. Beach Tuna is available in summer or winter from 6 AM to 7 PM. For a seasonal recommendation without a stated season, ask for the season.',
-  },
-  catfish: {
-    title: 'Catfish', page: 'Catfish',
-    notes: 'For Catfish in spring or fall, fish in the Pelican Town or Cindersap Forest river on rainy days between 6 AM and midnight. The Secret Woods pond also has Catfish on rainy summer days.',
-  },
-  'largemouth-bass': {
-    title: 'Largemouth Bass', page: 'Largemouth_Bass',
-    notes: 'Fish at the Mountain Lake between 6 AM and 7 PM. Largemouth Bass is available in all seasons and any weather. The Wilderness Farm is another location.',
-  },
-  sturgeon: {
-    title: 'Sturgeon', page: 'Sturgeon',
-    notes: 'Catch Sturgeon at the Mountain Lake in summer or winter from 6 AM to 7 PM. Any weather works.',
-  },
-  walleye: {
-    title: 'Walleye', page: 'Walleye',
-    notes: 'Catch Walleye between noon and 2 AM during rain in fall. Try Cindersap Forest pond, Mountain Lake, or the river. In winter a Rain Totem is needed.',
-  },
-  tuna: {
-    title: 'Tuna', page: 'Tuna',
-    notes: 'Catch Tuna at the Beach in summer or winter from 6 AM to 7 PM. Any weather works.',
-  },
-  'training-rod': {
-    title: 'Training Rod', page: 'Training_Rod',
-    notes: 'Willy’s Fish Shop sells the Training Rod for 25g. It makes the green bar larger for players below fishing level 5, catches basic fish, and cannot take bait or tackle.',
-  },
-  mines: {
-    title: 'The Mines', page: 'The_Mines',
-    notes: 'The Mines open on Spring 5 in Year 1. The elevator saves access to every fifth floor once reached. Plan short trips around reaching the next elevator floor.',
-  },
-} as const;
+type Guide = (typeof guides)[keyof typeof guides];
+type Note = { id: WikiReference; title: string; text: string };
+type Match = { notes: Note[]; answer?: string };
 
-export type WikiReference = keyof typeof wikiNotes;
+export type WikiReference = keyof typeof villagers | keyof typeof fish | keyof typeof guides | `crop-${string}`;
 
-const villagers: readonly WikiReference[] = ['abigail', 'leah', 'sebastian', 'shane', 'penny', 'emily'];
-const fish: readonly WikiReference[] = ['catfish', 'largemouth-bass', 'sturgeon', 'walleye', 'tuna'];
+export function searchText(value: string) {
+  return value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/['’]s\b/g, '').replace(/['’]/g, '').replace(/\W+/g, ' ').trim();
+}
 
-function namedReference(question: string, choices: readonly WikiReference[]) {
-  return choices.find((id) => new RegExp(`\\b${id.replaceAll('-', ' ')}\\b`, 'i').test(question));
+function includesPhrase(text: string, phrase: string) {
+  return ` ${text} `.includes(` ${searchText(phrase)} `);
+}
+
+const villagerIndex = Object.entries(villagers) as [keyof typeof villagers, GiftFacts][];
+const fishIndex = Object.entries(fish) as [keyof typeof fish, FishFacts][];
+const guideIndex = Object.entries(guides) as [keyof typeof guides, Guide][];
+const cropIndex = new Map(cropCatalog.map((crop) => [`crop-${searchText(crop.name).replaceAll(' ', '-')}`, crop]));
+const trainingRodFish = new Set(['rainbow-trout', 'red-snapper', 'sardine', 'smallmouth-bass', 'sunfish', 'walleye']);
+
+function namedSpecies(query: string) {
+  const specific = query.replace(/\b(?:lava|spicy) eel\b|\bmidnight squid\b/g, '');
+  return fishIndex.filter(([, species]) => includesPhrase(specific, species.name));
+}
+
+export function cropReference(crop: (typeof cropCatalog)[number]): WikiReference {
+  return `crop-${searchText(crop.name).replaceAll(' ', '-')}`;
 }
 
 export function isWikiReference(value: unknown): value is WikiReference {
-  return typeof value === 'string' && Object.hasOwn(wikiNotes, value);
+  return typeof value === 'string' &&
+    (Object.hasOwn(villagers, value) || Object.hasOwn(fish, value) || Object.hasOwn(guides, value) || cropIndex.has(value));
 }
 
 export function wikiSource(id: WikiReference) {
-  const { title, page } = wikiNotes[id];
+  const crop = cropIndex.get(id);
+  if (crop) return { title: crop.name, url: cropSource(crop) };
+  const gift = villagers[id as keyof typeof villagers];
+  if (gift) return { title: gift.name, url: `${wiki}${gift.name}#Gifts` };
+  const species = fish[id as keyof typeof fish];
+  if (species) return { title: species.name, url: wiki + species.name.replaceAll(' ', '_') };
+  const { title, page } = guides[id as keyof typeof guides];
   return { title, url: wiki + page };
 }
 
-export function wikiNotesFor(messages: ChatMessage[]) {
-  const questions = messages.filter(({ role }) => role === 'user');
-  const latest = questions.at(-1)?.content ?? '';
-  const previous = questions.at(-2)?.content ?? '';
-  const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?)\b/i;
-  const preferences = /\b(?:does|do)\b[^?!.]{0,60}\b(?:like|love)\b|\bfavou?rites?\b/i;
-  const fishTopic = /\b(?:fish|fishing|fishes)\b/i;
-  const seasonFollowUp = /^(?:(?:what|how) about )?(?:spring|summer|fall|autumn|winter)(?: \d{1,2})?\W*$/i.test(latest.trim());
-  const villager = namedReference(latest, villagers);
-  const previousVillager = namedReference(previous, villagers);
+function giftNote([id, gift]: typeof villagerIndex[number]): Note {
+  const { name, birthday, loved } = gift;
+  const liked = gift.liked ? ` Liked: ${gift.liked.join(', ')}.` : '';
+  const hated = gift.hated ? ` Hated: ${gift.hated.join(', ')}.` : '';
+  const tip = gift.tip ? ` ${gift.tip}` : '';
+  return { id, title: name, text: `Birthday: ${birthday}. Some loved gifts: ${loved.join(', ')}.${liked}${hated}${tip}` };
+}
 
-  let id: WikiReference | undefined;
-  if (giftTopic.test(latest) || ((villager || (giftTopic.test(previous) && previousVillager)) && preferences.test(latest)) ||
-      (villager && giftTopic.test(previous))) {
-    id = villager ?? previousVillager ?? 'friendship';
-  } else {
-    id = namedReference(latest, fish) ?? namedReference(latest, ['training-rod']);
-    const fishFollowUp = /\b(?:catch|where|when|weather|time|season|spring|summer|fall|winter)\b.*\b(?:it|them)\b|\b(?:it|them)\b.*\b(?:weather|time|season|spring|summer|fall|winter)\b|^(?:what|how) about (?:spring|summer|fall|autumn|winter)\W*$/i;
-    if (!id && fishFollowUp.test(latest)) {
-      id = namedReference(previous, fish);
-    }
-    if (!id && (fishTopic.test(latest) || (seasonFollowUp && fishTopic.test(previous)))) id = 'fish';
-    if (!id && /\b(?:the mines|mine elevator|mine floors?|mining elevator)\b/i.test(latest)) id = 'mines';
+function fishNote([id, species]: typeof fishIndex[number], spots: readonly FishingSpot[] = species.spots): Note {
+  const conditions = spots.map(({ location, seasons, condition }) =>
+    `${location} (${seasons?.join(', ') ?? 'all seasons'}).${condition ? ` ${condition}` : ''}`,
+  );
+  return { id, title: species.name, text: `Standard catch: ${conditions.join(' ')} Time: ${species.hours}. Weather: ${species.weather}.` };
+}
+
+function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) {
+  if (isCompoundQuestion(latest) || !gifts.length || gifts.length > notes.length) return undefined;
+  if (/\b(?:when|which (?:day|date)|what (?:day|date))\b.*\bbirthdays?\b/i.test(latest) || /^birthdays?\b/i.test(latest)) {
+    return gifts.map(([, { name, birthday }]) => `${name}’s birthday is ${birthday}.`).join('\n');
   }
 
-  if (!id) return undefined;
-  const { title, notes } = wikiNotes[id];
-  const needsSeason = id === 'fish' && /\bthis season\b/i.test(latest) &&
-    !questions.some(({ content }) => /\b(?:spring|summer|fall|autumn|winter)\b/i.test(content));
-  return { id, notes: `${title}\n${notes}`, needsSeason };
+  const itemQuestion = /^does\s+(.+?)\s+(love|like|hate)\s+(.+?)[?!.]*$/i.exec(latest.trim());
+  if (itemQuestion && gifts.length === 1) {
+    const [, gift] = gifts[0];
+    const [, who, , askedItem] = itemQuestion;
+    if (!['she', 'he', searchText(gift.name)].includes(searchText(who))) return undefined;
+    const itemName = searchText(askedItem.replace(/^(?:a|an|the)\s+/i, ''));
+    const match = (items: readonly string[]) => items.find((item) => {
+      const name = searchText(item);
+      return [name, `${name}s`, `${name}es`].includes(itemName);
+    });
+    const loved = match(gift.loved);
+    const liked = gift.liked && match(gift.liked);
+    const hated = gift.hated && match(gift.hated);
+    if (loved) return `${gift.name} loves ${loved}.`;
+    if (liked) return `${gift.name} likes ${liked}.`;
+    if (hated) return `${gift.name} hates ${hated}.`;
+    return `I don’t have a verified preference for that gift for ${gift.name}. You can check the gift table in the linked wiki page.`;
+  }
+
+  if (/\b(?:what|which)\b.*\b(?:loves?|loved gifts)\b|^(?:(?:best|good|loved|birthday) )?gifts for\b/i.test(latest) &&
+      !/\b(?:except|avoid|first year|cheap|already|easiest|or|but)\b/i.test(latest)) {
+    return gifts.map(([, gift]) => `${gift.name} loves ${gift.loved.join(', ')}.${gift.tip ? ` ${gift.tip}` : ''}`).join('\n');
+  }
+  return undefined;
+}
+
+function spotsFor(species: FishFacts, season: CropSeason | undefined) {
+  return season ? species.spots.filter((spot) => !spot.seasons || spot.seasons.includes(season)) : species.spots;
+}
+
+function fishingAnswer(latest: string, notes: Note[], matches: typeof fishIndex, season: CropSeason | undefined) {
+  if (matches.length !== 1 || isCompoundQuestion(latest) || /\b(?:sell|price|buy|value|bundle|pond|bait|recipe|festival|versus|vs)\b/i.test(latest)) return undefined;
+  const [, species] = matches[0];
+  const spots = spotsFor(species, season);
+  if (!spots.length) {
+    return `${species.name} isn’t listed for standard fishing in ${season}. ${notes[0].text}`;
+  }
+  return `${species.name}\n${notes[0].text}`;
+}
+
+const locationFilters = [
+  [/\b(?:beach|ocean|sea)\b/i, /beach|ocean/i],
+  [/\briver\b/i, /river/i],
+  [/\b(?:mountain lake|lake)\b/i, /lake/i],
+  [/\bsecret woods\b/i, /secret woods/i],
+  [/\bginger island\b/i, /ginger island/i],
+] as const;
+
+export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
+  const questions = messages.filter(({ role }) => role === 'user').map(({ content }) => content);
+  const latest = questions.at(-1)?.trim() ?? '';
+  const query = searchText(latest);
+  const inThread = followUp.test(latest) && !/\b(?:crops?|seeds?|planting|budget)\b/i.test(latest);
+  const recent = questions.slice(0, -1).reverse();
+  const previous = recent.find((question) => {
+    if (!inThread || !followUp.test(question)) return true;
+    const text = searchText(question);
+    return namedSpecies(text).length > 0 || villagerIndex.some(([, gift]) => includesPhrase(text, gift.name));
+  }) ?? '';
+  const earlier = inThread ? searchText(previous) : '';
+  const explicitVillagers = villagerIndex.filter(([, gift]) => includesPhrase(query, gift.name));
+  const explicitFish = namedSpecies(query);
+  const season = seasonIn(latest) ?? (inThread ? recent.slice(0, recent.indexOf(previous) + 1).map(seasonIn).find(Boolean) : undefined);
+
+  if (giftTopic.test(latest) && (explicitVillagers.length || earlier || /\b(?:stardew|villagers?)\b/i.test(latest))) {
+    const gifts = explicitVillagers.length ? explicitVillagers : villagerIndex.filter(([, gift]) => includesPhrase(earlier, gift.name));
+    if (gifts.length) {
+      const notes = gifts.slice(0, maxNotes).map(giftNote);
+      return { notes, answer: giftAnswer(latest, notes, gifts) };
+    }
+  }
+
+  const asksWho = /^who (loves?|likes?) (.+?)[?!.]*$/i.exec(latest);
+  if (asksWho) {
+    const [, preference, item] = asksWho;
+    const gift = searchText(item);
+    const includeLiked = /^like/i.test(preference);
+    const matches = villagerIndex.filter(([, info]) => info.loved.some((name) => searchText(name) === gift) ||
+      (includeLiked && info.liked?.some((name) => searchText(name) === gift)));
+    if (matches.length) {
+      const notes = matches.slice(0, maxNotes).map(giftNote);
+      const verb = includeLiked ? 'like or love' : 'love';
+      return { notes, answer: `Some verified ${item} fans: ${notes.map(({ title }) => title).join(', ')}. They ${verb} it as a gift.` };
+    }
+  }
+
+  const wantsFishing = fishTopic.test(latest) || /\b(?:where|when)\b/i.test(latest) || explicitFish.some(([, species]) => query === searchText(species.name));
+  const namedFish = explicitFish.length ? explicitFish : namedSpecies(earlier);
+  const wantsTrainingRod = includesPhrase(query, 'training rod');
+  const trainingRod: Note = { id: 'training-rod', title: guides['training-rod'].title, text: guides['training-rod'].text };
+  if (wantsTrainingRod && !namedFish.length) {
+    const answer = !isCompoundQuestion(latest) && /\b(?:cost|price)\b/i.test(latest) ? 'Willy sells the Training Rod for 25g.' : undefined;
+    return { notes: [trainingRod], answer };
+  }
+  if (namedFish.length && (wantsFishing || inThread)) {
+    const notes = namedFish.slice(0, wantsTrainingRod ? maxNotes - 1 : maxNotes).map((entry) => {
+      const spots = spotsFor(entry[1], season);
+      return fishNote(entry, spots.length ? spots : entry[1].spots);
+    });
+    if (wantsTrainingRod) {
+      const [id, { name }] = namedFish[0];
+      const answer = namedFish.length === 1 && !isCompoundQuestion(latest)
+        ? `The Training Rod ${trainingRodFish.has(id) ? 'can' : 'can’t'} catch ${name}. It only catches fish with difficulty below 50.`
+        : undefined;
+      return { notes: [trainingRod, ...notes], answer };
+    }
+    return { notes, answer: fishingAnswer(latest, notes, namedFish, season) };
+  }
+
+  const seasonalFishing = fishTopic.test(latest) && /\b(?:where|spots?|near|season|spring|summer|fall|autumn|winter|weather|rainy)\b/i.test(latest);
+  if (seasonalFishing || (inThread && fishTopic.test(previous))) {
+    if (/\bthis season\b/i.test(latest) && !questions.some(seasonIn) && !isCompoundQuestion(latest)) {
+      return { notes: [], answer: 'Which season are you in?' };
+    }
+    const location = locationFilters.find(([pattern]) => pattern.test(latest)) ??
+      (inThread ? locationFilters.find(([pattern]) => pattern.test(previous)) : undefined);
+    const rainy = /\brain(?:y|ing)?\b/i.test(latest) || (inThread && /\brain(?:y|ing)?\b/i.test(previous));
+    const notes = fishIndex.flatMap((entry) => {
+      const species = entry[1];
+      if (rainy && !/rain|any weather/.test(species.weather)) return [];
+      const spots = spotsFor(species, season).filter((spot) => !location || location[1].test(spot.location));
+      return spots.length ? [fishNote(entry, spots)] : [];
+    }).slice(0, maxNotes);
+    if (notes.length) return { notes };
+  }
+
+  const tokens = new Set(query.split(' '));
+  const notes = guideIndex.map(([id, { title, terms, text }]) => ({
+    id, title, text, score: terms.split(' ').filter((term) => tokens.has(term)).length,
+  })).filter(({ score }) => score >= 2).sort((a, b) => b.score - a.score).slice(0, maxNotes);
+  return notes.length ? { notes } : undefined;
 }

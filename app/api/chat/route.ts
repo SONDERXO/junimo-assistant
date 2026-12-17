@@ -1,8 +1,8 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { streamText } from 'ai';
-import { maxContextMessages, maxPromptLength } from '../../chat-message';
+import { isCompoundQuestion, maxContextMessages, maxPromptLength } from '../../chat-message';
 import type { ChatMessage } from '../../chat-message';
-import { cropNotesFor, seedPriceAnswerFor } from '../../crops';
+import { cropNotesFor } from '../../crop-chat';
 import { wikiNotesFor } from '../../wiki-notes';
 
 const ollamaUrl = 'http://127.0.0.1:11434';
@@ -21,7 +21,7 @@ Accuracy
 - Use supplied Stardew Valley Wiki notes only for the Stardew Valley part of a question. The app provides citations, so do not invent links or sources.
 - Say when you are unsure. Never invent gift preferences, dates, prices, or locations.
 - Recommend real games you know. Say when you are unsure of a game's features.
-- For questions covered by the wiki notes, stick to those notes for specific facts, including where to get items. Leave out extra details you cannot verify.
+- For Stardew Valley gifts, fishing conditions, prices, growth times, and other precise mechanics, use the supplied facts. If they don't cover the requested detail, say you couldn't verify it. Ask one focused question if you need the season, version, platform, or mod.
 - If an answer depends on the game version, platform, or mods, say so or ask which the player uses.
 - For a seasonal Stardew Valley recommendation, ask which season it is if you need it. Avoid story spoilers unless the player asks for them.`;
 
@@ -47,13 +47,25 @@ export async function POST(request: Request) {
   const mentionsStardew = /\bstardew valley\b/i.test(latest);
   const gameRecommendation = /\bgames? (?:like|similar to)\b|\b(?:recommend|suggest) (?:a |some |another )?(?:(?:cozy|farming|similar|other) )*games?\b/i.test(latest);
   const useGameNotes = !gameRecommendation && (mentionsStardew || !realWorldTopic);
-  const wikiReference = useGameNotes ? wikiNotesFor(messages) : undefined;
-  if (wikiReference?.needsSeason && /^where should i fish this season\??$/i.test(latest.trim())) {
-    return new Response('Which season are you in?');
+  const compound = isCompoundQuestion(latest);
+  const wikiMatch = useGameNotes ? wikiNotesFor(messages) : undefined;
+  const cropMatch = useGameNotes && (!wikiMatch || compound) ? cropNotesFor(messages) : undefined;
+  const cropNotes = cropMatch?.notes ?? [];
+  const wikiNotes = wikiMatch?.notes ?? [];
+  const notes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
+  const modSpecific = /\b(?:my (?:custom )?mods?|mod\s*pack|stardew valley expanded|sve|modded (?:farm|save|game))\b/i.test(latest);
+  const namedMod = /\b(?:stardew valley expanded|sve)\b/i.test(latest);
+  if ((wikiMatch || cropMatch || mentionsStardew || namedMod) && modSpecific && !compound) {
+    return new Response(namedMod
+      ? 'I have references for the base game, but I couldn’t verify this detail for Stardew Valley Expanded.'
+      : 'Which mod and version are you using? My wiki references cover the base game.');
   }
-  const crop = useGameNotes && !wikiReference ? cropNotesFor(messages) : undefined;
-  const price = crop && seedPriceAnswerFor(latest, crop.season);
-  if (price && crop) return new Response(price, { headers: { 'X-Junimo-Reference': crop.season } });
+  const headers = notes.length ? {
+    'X-Junimo-Reference': notes[0].id,
+    'X-Junimo-References': notes.map(({ id }) => id).join(','),
+  } : undefined;
+  const answer = wikiMatch?.answer ?? cropMatch?.answer;
+  if (answer && !compound) return new Response(answer, { headers });
 
   const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
   const modelInfo = await fetch(`${ollamaUrl}/api/show`, {
@@ -74,12 +86,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
   }
 
-  const reference = wikiReference?.id ?? crop?.season;
-  const notes = wikiReference?.notes ?? crop?.notes;
   const conversation = messages.filter(({ role, content }) => role !== 'assistant' || content.trim() !== previousScopeRedirect);
   const reply = streamText({
     model: ollama.chatModel(model),
-    system: notes ? `${instructions}\n\nStardew Valley Wiki reference notes:\n${notes}` : instructions,
+    system: notes.length ? `${instructions}\n\nStardew Valley Wiki reference notes:\n${notes.map(({ title, text }) => `${title}: ${text}`).join('\n')}` : instructions,
     messages: conversation.map(({ role, content }) => ({ role, content })),
     maxOutputTokens: 320,
     temperature: 0.2,
@@ -87,5 +97,5 @@ export async function POST(request: Request) {
     abortSignal: request.signal,
   });
 
-  return reply.toTextStreamResponse({ headers: reference ? { 'X-Junimo-Reference': reference } : undefined });
+  return reply.toTextStreamResponse({ headers });
 }

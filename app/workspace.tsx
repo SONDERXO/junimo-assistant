@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
-import type { ChatMessage } from './chat-message';
+import type { ChatMessage, ChatReference } from './chat-message';
 import { createReplyProgress, readReply } from './chat-reply';
 import type { ReplyProgress } from './chat-reply';
 import { Icon } from './icons';
@@ -28,6 +28,17 @@ const greetings = [
 ];
 
 type WorkspaceView = 'chat' | 'history' | 'planner';
+
+function isChatReference(value: unknown): value is ChatReference {
+  return value === 'spring-crops' || isCropSeason(value) || isWikiReference(value);
+}
+
+function messageSources(message: ChatMessage) {
+  const ids = Array.isArray(message.references) ? message.references : [message.reference];
+  return [...new Set(ids.filter(isChatReference).map((id) => id === 'spring-crops' ? 'spring' : id))].map((id) =>
+    isCropSeason(id) ? { title: `${cropSeasons[id].label} crops`, url: cropSeasons[id].reference } : wikiSource(id),
+  );
+}
 
 function scrollToLatest() {
   const page = document.documentElement;
@@ -191,8 +202,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
-      const reference = response.headers.get('X-Junimo-Reference');
-      if (isCropSeason(reference) || isWikiReference(reference)) reply.reference = reference;
+      const sourceHeader = response.headers.get('X-Junimo-References') ?? response.headers.get('X-Junimo-Reference');
+      const references = sourceHeader?.split(',').map((id) => id.trim()).filter(isChatReference) ?? [];
+      if (references.length === 1) reply.reference = references[0];
+      if (references.length > 1) reply.references = references;
       setChats((previous) => previous.map((item) => item.id === chat.id
         ? { ...item, messages: [...item.messages, reply] }
         : item));
@@ -361,16 +374,13 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           </header>
           <div ref={messageList} className="messages" role="region" aria-label="Chat messages">
             {activeChat.messages.map((message, index) => {
-              const id = message.reference === 'spring-crops' ? 'spring' : message.reference;
-              const reference = isWikiReference(id) ? wikiSource(id) : isCropSeason(id) ? {
-                title: `${cropSeasons[id].label} crops`, url: cropSeasons[id].reference,
-              } : undefined;
+              const sources = messageSources(message);
               return (
                 <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
                   {message.content}
-                  {reference && (
-                    <div className="chat-reference"><small>Reference: <a href={reference.url} target="_blank" rel="noreferrer">Stardew Valley Wiki — {reference.title}</a></small></div>
-                  )}
+                  {sources.map(({ title, url }) => (
+                    <div className="chat-reference" key={url}><small>Reference: <a href={url} target="_blank" rel="noreferrer">Stardew Valley Wiki — {title}</a></small></div>
+                  ))}
                 </div>
               );
             })}

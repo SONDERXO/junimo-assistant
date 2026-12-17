@@ -1,0 +1,136 @@
+import { isCompoundQuestion } from './chat-message';
+import type { ChatMessage } from './chat-message';
+import { cropCatalog } from './crop-catalog';
+import type { CropSeason, CropSeed } from './crop-catalog';
+import { cropSeasons, planCrop, recommendedCrops, seasonDays, seasonIn, seedLabel } from './crops';
+import { cropReference, searchText } from './wiki-notes';
+import type { WikiReference } from './wiki-notes';
+
+type Note = { id: CropSeason | WikiReference; title: string; text: string };
+type CropMatch = { notes: Note[]; answer?: string };
+
+const cropTopic = /\b(?:crops?|seeds?|plant(?:ing)?|harvest(?:ing)?|grow(?:ing)?|farm(?:ing)?)\b/i;
+const followUp = /^(?:and\b|what about\b|how about\b)|\b(?:budget|gold|tiles?|day\s*\d+)\b|\d+\s*g\b|^(?:spring|summer|fall|autumn|winter)\W*$/i;
+const formatGold = new Intl.NumberFormat('en-US');
+
+const cropNames = cropCatalog.map((crop) => {
+  const name = searchText(crop.name);
+  const words = [name, crop.seedName && searchText(crop.seedName), `${name}s`, `${name}es`,
+    name.endsWith('berry') ? `${name.slice(0, -1)}ies` : undefined];
+  return { crop, words: words.filter(Boolean) };
+});
+
+function findCrops(question: string) {
+  const text = ` ${searchText(question)} `;
+  const matches = cropNames.filter(({ words }) => words.some((name) => text.includes(` ${name} `)));
+  return matches.filter(({ crop }) => !matches.some(({ crop: other }) =>
+    other !== crop && searchText(other.name).includes(` ${searchText(crop.name)}`),
+  )).map(({ crop }) => crop);
+}
+
+function cropNote(crop: CropSeed): Note {
+  const price = crop.seedPrice === null
+    ? 'No fixed purchase price in the planner. Plan with seeds you already own.'
+    : `${seedLabel(crop)} cost ${crop.seedPrice}g at ${crop.seller ?? 'Pierre’s'}.`;
+  const harvest = crop.growthDays === null ? 'Growth time varies.' : `First harvest after ${crop.growthDays} days.`;
+  const regrowth = crop.regrowth ? ` Regrows every ${crop.regrowth} days.` : '';
+  const sale = crop.salePrice === null ? 'Sale value varies.' : `Base sale price: ${crop.salePrice}g per crop.`;
+  return { id: cropReference(crop), title: crop.name, text: `${price} Grows in ${crop.seasons.join(', ')}. ${harvest}${regrowth} ${sale}${crop.note ? ` ${crop.note}` : ''}` };
+}
+
+const budgetPattern = /(?<![\d.,])(-?\d[\d,]*)\s*(?:g|gold)\b|\bbudget\s+(?:of\s+)?(-?\d[\d,]*)\b/i;
+const dayPattern = /\b(?:day|spring|summer|fall|autumn|winter)\s+(-?\d{1,3})\b(?!\s*(?:g|gold)\b)/i;
+const tilePattern = /(?<!\d)(-?\d[\d,]*)\s*(?:tiles?|spaces?|plots?)\b/i;
+
+function latestNumber(questions: string[], pattern: RegExp) {
+  for (const question of questions) {
+    const match = question.match(pattern);
+    const value = match?.[1] ?? match?.[2];
+    if (value !== undefined) return Number(value.replaceAll(',', ''));
+  }
+  return undefined;
+}
+
+function exactCropAnswer(question: string, crop: CropSeed) {
+  if (/\b(?:fertili[sz]er|speed.gro|greenhouse|ginger island|irrigat(?:ed|ion))\b/i.test(question)) return undefined;
+  if (/\b(?:sell for|sale price|shipping price)\b/i.test(question)) {
+    return crop.salePrice === null ? undefined : `The planner’s base sale value for ${crop.name} is ${crop.salePrice}g per item.`;
+  }
+  if (/\b(?:seeds?|starters?|bulbs?|tubers?)\b.*\b(?:cost|price)\b|\b(?:cost|price)\b.*\b(?:seeds?|starters?|bulbs?|tubers?)\b/i.test(question) &&
+      !/\b(?:joja|cheapest|discount|below|under|compare)\b/i.test(question)) {
+    if (crop.seedPrice === null) return `The planner has no fixed shop price for ${seedLabel(crop)}. It treats them as seeds you already own.`;
+    if (crop.seller === 'Traveling Cart') return `${seedLabel(crop)} have a planner price of ${crop.seedPrice}g at the Traveling Cart. The cart’s stock can vary.`;
+    return `${seedLabel(crop)} cost ${crop.seedPrice}g each at ${crop.seller ?? 'Pierre’s'}.`;
+  }
+  if (/\b(?:how long|how many days|growth time|growth days)\b/i.test(question)) {
+    const time = crop.growthDays === null ? 'The time varies with what sprouts.' : `${crop.name} takes ${crop.growthDays} days to reach its first harvest under standard growing conditions.`;
+    return `${time}${crop.regrowth ? ` It regrows every ${crop.regrowth} days.` : ''}${crop.note ? ` ${crop.note}` : ''}`;
+  }
+  return undefined;
+}
+
+export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
+  const questions = messages.filter(({ role }) => role === 'user').map(({ content }) => content.trim()).reverse();
+  const [latest = '', ...previous] = questions;
+  const named = findCrops(latest);
+  const priorCrop = previous.slice(0, 3).find((question) => cropTopic.test(question) || findCrops(question).length);
+  const continuesCrops = priorCrop && followUp.test(latest);
+  const hasCropContext = cropTopic.test(latest) || continuesCrops || (named.length > 0 && /\b(?:cost|price|sell|harvest|grow|long)\b/i.test(latest));
+  if (!hasCropContext) return undefined;
+
+  const season = seasonIn(latest) ?? (priorCrop && seasonIn(priorCrop)) ?? named[0]?.seasons[0];
+  const safeToAnswer = !isCompoundQuestion(latest);
+  const cropFacts = named.slice(0, 3).map(cropNote);
+  if (named.length === 1 && safeToAnswer) {
+    if (/\b1\.[0-5](?:\.\d+)?\b/.test(latest) && named[0].note?.includes('1.6 and later')) {
+      return { notes: cropFacts, answer: `${named[0].name} is available starting in Stardew Valley 1.6.` };
+    }
+    const answer = exactCropAnswer(latest, named[0]);
+    if (answer) return { notes: cropFacts, answer };
+  }
+
+  const cropQuestions = [latest, ...previous.filter((question) => cropTopic.test(question) || followUp.test(question))];
+  const budget = latestNumber(cropQuestions, budgetPattern);
+  if (!season) {
+    return budget !== undefined && safeToAnswer ? { notes: [], answer: 'Which season are you planting in?' } : undefined;
+  }
+
+  const { label } = cropSeasons[season];
+  const day = latestNumber(cropQuestions.filter((question) => !seasonIn(question) || seasonIn(question) === season), dayPattern);
+  const tiles = latestNumber(cropQuestions, tilePattern);
+  if (budget !== undefined && safeToAnswer && season === 'winter' && !named.length && !/\b(?:greenhouse|ginger island)\b/i.test(latest)) {
+    return { notes: [], answer: 'The outdoor Winter planner uses seeds you already own. Which winter seeds do you have, and how many?' };
+  }
+  if (budget !== undefined && safeToAnswer && season !== 'winter' && !/\b(?:greenhouse|ginger island|fertili[sz]er|speed.gro|replant|reinves\w*)\b/i.test(latest)) {
+    if (budget < 0 || !Number.isSafeInteger(budget) || budget > 99999999) {
+      return { notes: [], answer: 'How much gold do you have to spend on seeds?' };
+    }
+    if (day !== undefined && (day < 1 || day > seasonDays)) {
+      return { notes: [], answer: `Which day of ${label} are you planting? The season runs from day 1 to ${seasonDays}.` };
+    }
+    if (tiles !== undefined && (tiles < 1 || !Number.isSafeInteger(tiles) || tiles > 10000)) {
+      return { notes: [], answer: 'How many tiles are available for planting?' };
+    }
+    const plot = { day: day ?? 1, budget, tiles: tiles ?? budget };
+    const candidates = named.length ? named.filter((crop) => crop.seasons.includes(season) && crop.seedPrice !== null &&
+      (!crop.seller || crop.name === 'Strawberry' && plot.day === 13)) : recommendedCrops(season, plot);
+    if (named.length && !candidates.length) {
+      return { notes: cropFacts, answer: `I don’t have an available shop seed for that crop in this ${label.toLowerCase()} plan. If you already own seeds, tell me how many and when you plan to plant them.` };
+    }
+    const ranked = candidates.map((crop) => ({ crop, plan: planCrop(crop, plot) }))
+      .filter(({ plan }) => plan.quantity > 0).sort((a, b) => (b.plan.value ?? 0) - (a.plan.value ?? 0)).slice(0, 3);
+    const assumptions = [`${label} day ${plot.day}${day === undefined ? ' (assumed)' : ''}`,
+      tiles === undefined ? 'enough space' : `${tiles} tiles`, 'base-quality crops', 'one planting'].join(', ');
+    if (!ranked.length) {
+      const text = budget === 0 ? 'With 0g, you’ll need seeds you already own.' : `The planner found no ${label.toLowerCase()} crop that fits this budget and can be harvested by day ${seasonDays}.`;
+      return { notes: [{ id: season, title: `${label} crops`, text }], answer: `${text}\nPlan: ${assumptions}.` };
+    }
+    const lines = ranked.map(({ crop, plan }, index) =>
+      `${index + 1}. ${crop.name}: ${plan.quantity} at ${crop.seedPrice}g each, ${formatGold.format(plan.cost ?? 0)}g for seeds. First harvest day ${plan.first}. Estimated profit after seed costs: ${formatGold.format(plan.value ?? 0)}g.`,
+    );
+    return { notes: ranked.map(({ crop }) => cropNote(crop)), answer: `With ${formatGold.format(budget)}g, here are the planner’s picks.\nPlan: ${assumptions}.\n\n${lines.join('\n')}` };
+  }
+
+  const crops = cropFacts.length ? cropFacts : recommendedCrops(season, { day: day ?? 1, budget: budget ?? 500, tiles: tiles ?? 24 }).map(cropNote);
+  return { notes: crops.length ? crops : [{ id: season, title: `${label} crops`, text: `${label} has ${seasonDays} days. Availability and harvest timing depend on the crop and planting day.` }] };
+}
