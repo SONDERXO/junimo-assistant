@@ -1,10 +1,14 @@
 import { useEffect, useRef } from 'react';
+import { chatTitle } from './chat-library';
+import type { Chat } from './chat-library';
 
-export function ChatDeleteDialog({ title, onClose }: {
-  title: string;
+export function ChatDeleteDialog({ chats, onClose }: {
+  chats: readonly Chat[];
   onClose: (confirmed: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const single = chats.length === 1;
+  const action = single ? 'Delete chat' : 'Delete chats';
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -18,11 +22,16 @@ export function ChatDeleteDialog({ title, onClose }: {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}>
       <form method="dialog">
-        <h2 id="delete-chat-title">Delete chat?</h2>
-        <p id="delete-chat-description">Delete <strong>{title}</strong> and its messages from this browser? This can’t be undone.</p>
+        <h2 id="delete-chat-title">{action}?</h2>
+        <p id="delete-chat-description">
+          {single
+            ? <>Delete <strong>{chatTitle(chats[0])}</strong> and its messages from this browser?</>
+            : <>Delete <strong>{chats.length} selected chats</strong> and their messages from this browser?</>}
+          {' This can’t be undone.'}
+        </p>
         <div className="actions chat-dialog-actions">
           <button autoFocus type="button" className="chat-dialog-cancel" onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="submit" value="delete" className="chat-delete-confirm">Delete chat</button>
+          <button type="submit" value="delete">{action}</button>
         </div>
       </form>
     </dialog>

@@ -207,7 +207,6 @@ button:disabled { cursor: default; opacity: .65; }
   background: transparent;
   text-align: start;
 }
-.chat-options .chat-delete-option { color: #81452b; }
 .chat-options form { padding: 4px; }
 .chat-options input {
   width: 100%;
@@ -253,8 +252,6 @@ button:disabled { cursor: default; opacity: .65; }
 .chat-dialog-actions .chat-dialog-cancel { background: transparent; color: var(--ink); box-shadow: none; }
 .chat-dialog-actions .chat-dialog-cancel:hover:not(:disabled) { background: #282f1914; }
 .chat-delete-dialog p { margin: 0; color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
-.chat-dialog-actions .chat-delete-confirm { background: #81452b; }
-.chat-dialog-actions .chat-delete-confirm:hover:not(:disabled) { background: #6c3822; }
 
 .home, .history, .planner-view, .conversation-header h1, .messages, .conversation-footer {
   width: min(var(--content-width), 100% - 2 * (69px + var(--gutter)));

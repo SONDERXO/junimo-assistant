@@ -9,6 +9,7 @@ import type { ReplyProgress } from './chat-reply';
 import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
+import { ChatDeleteDialog } from './chat-delete-dialog';
 import { SidebarChats } from './sidebar-chats';
 import { cropSeasons, isCropSeason } from './crops';
 import { isWikiReference, wikiSource } from './wiki-notes';
@@ -51,10 +52,12 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const [greetingIndex, setGreetingIndex] = useState(0);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[] | null>(null);
+  const [historyDeleteTargets, setHistoryDeleteTargets] = useState<Chat[]>();
   const [pending, setPending] = useState<ReplyProgress>();
   const replyRequest = useRef<{ chatId: string; controller: AbortController } | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const historyTitle = useRef<HTMLHeadingElement>(null);
   const messageList = useRef<HTMLDivElement>(null);
   const sidebarMenu = useRef<HTMLButtonElement>(null);
   const previewCloseTimer = useRef<number | undefined>(undefined);
@@ -288,13 +291,15 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       {view === 'planner' ? null : view === 'history' ? (
         <main className="history">
           <header className="history-header">
-            <h1>Chats</h1>
+            <h1 ref={historyTitle} tabIndex={-1}>Chats</h1>
             <div className="actions">
               {selected ? (
                 <>
                   <span aria-live="polite">{selected.length} selected</span>
                   <button type="button" onClick={() => setSelected([...new Set([...selected, ...matches.map(({ id }) => id)])])} disabled={!matches.length}>Select All</button>
-                  <button type="button" onClick={() => { deleteChats(selected); setSelected(null); }} disabled={!selected.length}>Delete</button>
+                  <button type="button" disabled={!selected.length} onClick={() => {
+                    setHistoryDeleteTargets(chats.filter(({ id }) => selected.includes(id)));
+                  }}>Delete</button>
                   <button type="button" onClick={() => setSelected(null)}>Cancel</button>
                 </>
               ) : (
@@ -333,6 +338,16 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               </ul>
             ) : <p className="empty">{chats.length ? 'No chats match your search.' : 'Your chats will appear here.'}</p>}
           </section>
+          {historyDeleteTargets && historyDeleteTargets.length > 0 && (
+            <ChatDeleteDialog chats={historyDeleteTargets} onClose={(confirmed) => {
+              setHistoryDeleteTargets(undefined);
+              if (confirmed) {
+                deleteChats(historyDeleteTargets.map(({ id }) => id));
+                setSelected(null);
+                historyTitle.current?.focus({ preventScroll: true });
+              }
+            }} />
+          )}
         </main>
       ) : activeChat ? (
         <main className="conversation" aria-labelledby="conversation-title">

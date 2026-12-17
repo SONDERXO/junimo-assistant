@@ -80,7 +80,7 @@ export function SidebarChats({ chats, activeId, onOpen, onUpdate, onDelete }: Pr
           }} />
       )}
       {deleteChat && (
-        <ChatDeleteDialog title={chatTitle(deleteChat)} onClose={(confirmed) => {
+        <ChatDeleteDialog chats={[deleteChat]} onClose={(confirmed) => {
           setDeleteId(undefined);
           if (confirmed) onDelete(deleteChat.id);
           else document.getElementById(`chat-options-toggle-${deleteChat.id}`)?.focus({ preventScroll: true });
@@ -215,7 +215,7 @@ function ChatOptions({ anchor, chat, canMove, onGroup, onUpdate, onDelete }: {
           <button type="button" onClick={() => onGroup('create')}>New group</button>
           {canMove && <button type="button" onClick={() => onGroup('move')}>Move to group</button>}
           {chat.group && <button type="button" onClick={() => onUpdate({ group: undefined })}>Remove from group</button>}
-          <button type="button" className="chat-delete-option" onClick={onDelete}>Delete chat</button>
+          <button type="button" onClick={onDelete}>Delete chat</button>
         </>
       )}
     </div>
