@@ -344,11 +344,13 @@ input::placeholder { color: var(--muted); }
   flex: 0 0 auto;
   width: clamp(44px, 4.65dvh, 50px);
   aspect-ratio: 1;
+  padding: 3px;
   border: 0;
   border-radius: 50%;
-  background: #3d3c2d;
+  background: #3d3c2d content-box;
   color: white;
 }
+.send .icon { width: 20px; height: 20px; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: .9rem; }
 .actions button {
   display: inline-flex;
@@ -364,7 +366,7 @@ input::placeholder { color: var(--muted); }
   border-radius: 11px;
   box-shadow: 0 3px 4px #252b1933;
 }
-.actions button:hover:not(:disabled), .send:hover { background: #3f5129; }
+.actions button:hover:not(:disabled), .send:hover { background-color: #3f5129; }
 .shortcuts { justify-content: center; margin-top: clamp(12px, 1.85dvh, 20px); gap: 8px clamp(8px, 1.25vw, 24px); }
 
 .conversation {
