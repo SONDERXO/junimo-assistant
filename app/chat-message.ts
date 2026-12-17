@@ -1,12 +1,6 @@
-import type { CropSeason } from './crops';
-import type { WikiReference } from './wiki-notes';
-
-export type ChatReference = CropSeason | 'spring-crops' | WikiReference;
 export type ChatMessage = {
   role: 'user' | 'assistant';
   content: string;
-  reference?: ChatReference;
-  references?: ChatReference[];
 };
 
 export const maxPromptLength = 4000;

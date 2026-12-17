@@ -1,12 +1,10 @@
 import { isCompoundQuestion } from './chat-message';
 import type { ChatMessage } from './chat-message';
-import { cropCatalog } from './crop-catalog';
-import type { CropSeason } from './crop-catalog';
-import { cropSource, seasonIn } from './crops';
+import type { CropSeason, CropSeed } from './crop-catalog';
+import { seasonIn } from './crops';
 import { fish, guides, villagers } from './wiki-data';
 import type { FishFacts, FishingSpot, GiftFacts } from './wiki-data';
 
-const wiki = 'https://stardewvalleywiki.com/';
 const maxNotes = 3;
 const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|hates?|favou?rites?)\b/i;
 const fishTopic = /\b(?:fish|fishing|fishes|catch|hook)\b/i;
@@ -29,7 +27,6 @@ function includesPhrase(text: string, phrase: string) {
 const villagerIndex = Object.entries(villagers) as [keyof typeof villagers, GiftFacts][];
 const fishIndex = Object.entries(fish) as [keyof typeof fish, FishFacts][];
 const guideIndex = Object.entries(guides) as [keyof typeof guides, Guide][];
-const cropIndex = new Map(cropCatalog.map((crop) => [`crop-${searchText(crop.name).replaceAll(' ', '-')}`, crop]));
 const trainingRodFish = new Set(['rainbow-trout', 'red-snapper', 'sardine', 'smallmouth-bass', 'sunfish', 'walleye']);
 
 function namedSpecies(query: string) {
@@ -37,24 +34,8 @@ function namedSpecies(query: string) {
   return fishIndex.filter(([, species]) => includesPhrase(specific, species.name));
 }
 
-export function cropReference(crop: (typeof cropCatalog)[number]): WikiReference {
+export function cropReference(crop: CropSeed): WikiReference {
   return `crop-${searchText(crop.name).replaceAll(' ', '-')}`;
-}
-
-export function isWikiReference(value: unknown): value is WikiReference {
-  return typeof value === 'string' &&
-    (Object.hasOwn(villagers, value) || Object.hasOwn(fish, value) || Object.hasOwn(guides, value) || cropIndex.has(value));
-}
-
-export function wikiSource(id: WikiReference) {
-  const crop = cropIndex.get(id);
-  if (crop) return { title: crop.name, url: cropSource(crop) };
-  const gift = villagers[id as keyof typeof villagers];
-  if (gift) return { title: gift.name, url: `${wiki}${gift.name}#Gifts` };
-  const species = fish[id as keyof typeof fish];
-  if (species) return { title: species.name, url: wiki + species.name.replaceAll(' ', '_') };
-  const { title, page } = guides[id as keyof typeof guides];
-  return { title, url: wiki + page };
 }
 
 function giftNote([id, gift]: typeof villagerIndex[number]): Note {

@@ -20,7 +20,8 @@ export function createReplyProgress(chatId: string) {
 
 export type ReplyProgress = ReturnType<typeof createReplyProgress>;
 
-export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, onText: (text: string) => void) {
+export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, onText: (text: string) => void, signal: AbortSignal) {
+  signal.throwIfAborted();
   const reader = body.pipeThrough(new TextDecoderStream()).getReader();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const characters: string[] = [];
@@ -65,10 +66,19 @@ export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, o
     showThrough(characters.length);
   }
 
+  function cancel() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    frame = undefined;
+    finishTyping?.();
+    void reader.cancel().catch(() => {});
+  }
+
   document.addEventListener('visibilitychange', revealInBackground);
+  signal.addEventListener('abort', cancel, { once: true });
   try {
     while (true) {
       const { done, value } = await reader.read();
+      signal.throwIfAborted();
       if (done) break;
       for (const character of value) characters.push(character);
 
@@ -86,10 +96,12 @@ export async function readReply(body: ReadableStream<Uint8Array<ArrayBuffer>>, o
     if (shown < characters.length) {
       await new Promise<void>((resolve) => { finishTyping = resolve; });
     }
+    signal.throwIfAborted();
     return visibleText;
   } finally {
     if (frame !== undefined) cancelAnimationFrame(frame);
     document.removeEventListener('visibilitychange', revealInBackground);
+    signal.removeEventListener('abort', cancel);
     reader.releaseLock();
   }
 }

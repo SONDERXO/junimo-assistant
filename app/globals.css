@@ -349,7 +349,6 @@ input::placeholder { color: var(--muted); }
   background: #3d3c2d;
   color: white;
 }
-.send:disabled { opacity: 1; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: .9rem; }
 .actions button {
   display: inline-flex;
@@ -365,7 +364,7 @@ input::placeholder { color: var(--muted); }
   border-radius: 11px;
   box-shadow: 0 3px 4px #252b1933;
 }
-.actions button:hover:not(:disabled), .send:hover:not(:disabled) { background: #3f5129; }
+.actions button:hover:not(:disabled), .send:hover { background: #3f5129; }
 .shortcuts { justify-content: center; margin-top: clamp(12px, 1.85dvh, 20px); gap: 8px clamp(8px, 1.25vw, 24px); }
 
 .conversation {
@@ -446,9 +445,24 @@ input::placeholder { color: var(--muted); }
 .bubble .actions { margin-top: 12px; }
 .question { justify-self: end; max-width: 85%; padding-inline: clamp(16px, 2.2vw, 32px); background: #fff672; }
 .answer { justify-self: start; max-width: min(88%, 729px); padding: clamp(14px, 2.2vw, 26px); background: var(--paper); }
-.chat-reference, .chat-reference a { color: var(--muted); }
-.chat-reference a:hover { color: var(--ink); }
+.reply-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: min(15rem, 88%);
+  color: var(--muted);
+  font-size: .9rem;
+}
+.reply-loading-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--olive);
+}
 @media (prefers-reduced-motion: no-preference) {
+  .reply-loading-dot { animation: reply-wait 1.5s ease-in-out infinite; }
+  .reply-loading-note { animation: reply-note-in 240ms ease-out both; }
   .reply-typing::after {
     content: '';
     display: inline-block;
@@ -459,6 +473,11 @@ input::placeholder { color: var(--muted); }
     background: var(--olive);
     animation: reply-caret 900ms step-end infinite;
   }
+}
+@keyframes reply-wait { 50% { opacity: .35; } }
+@keyframes reply-note-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes reply-caret { 50% { opacity: 0; } }
 

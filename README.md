@@ -14,6 +14,6 @@ If you use another local model, set `OLLAMA_MODEL` to its exact name in a local 
 
 The browser sends recent messages to `/api/chat`. When Junimo needs to generate a reply, the Next.js server calls Ollama on the same computer and streams the response back. Chat history, names, pins, and groups are saved in the current browser.
 
-Junimo searches a local index of selected Stardew Valley Wiki records for crops, fish, villagers, gifts, and a few guides. Exact lookups and supported seed-budget questions use verified data and the Crop Planner’s calculations. Broader game questions stream from Ollama with up to three relevant records. Try asking where to catch Catfish, then follow up with “What about summer?” Wiki references appear beneath the reply.
+Junimo searches a local index of selected Stardew Valley Wiki records for crops, fish, villagers, gifts, and a few guides. Exact lookups and supported seed-budget questions use verified data and the Crop Planner’s calculations. Broader game questions stream from Ollama with up to three relevant records. To stop an active reply, use the stop button in the composer. Your message stays in the chat so you can retry.
 
 The starter index works offline and covers selected base-game topics. Its facts come from the [Stardew Valley Wiki](https://stardewvalleywiki.com/), which publishes its content under [CC BY-NC-SA 3.0](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights).

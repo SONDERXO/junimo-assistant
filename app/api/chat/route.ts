@@ -18,7 +18,7 @@ How to answer
 - Use earlier messages to understand follow-ups. If the question is unclear, ask one focused question.
 
 Accuracy
-- Use supplied Stardew Valley Wiki notes only for the Stardew Valley part of a question. The app provides citations, so do not invent links or sources.
+- Use supplied Stardew Valley Wiki notes only for the Stardew Valley part of a question. Keep the reply in plain text and omit source footers.
 - Say when you are unsure. Never invent gift preferences, dates, prices, or locations.
 - Recommend real games you know. Say when you are unsure of a game's features.
 - For Stardew Valley gifts, fishing conditions, prices, growth times, and other precise mechanics, use the supplied facts. If they don't cover the requested detail, say you couldn't verify it. Ask one focused question if you need the season, version, platform, or mod.
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ model }),
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
   }).catch(() => null);
 
   if (modelInfo?.status === 404) {

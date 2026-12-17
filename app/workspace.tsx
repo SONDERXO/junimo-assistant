@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
-import type { ChatMessage, ChatReference } from './chat-message';
+import type { ChatMessage } from './chat-message';
 import { createReplyProgress, readReply } from './chat-reply';
 import type { ReplyProgress } from './chat-reply';
 import { Icon } from './icons';
@@ -11,8 +11,6 @@ import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
 import { ChatDeleteDialog } from './chat-delete-dialog';
 import { SidebarChats } from './sidebar-chats';
-import { cropSeasons, isCropSeason } from './crops';
-import { isWikiReference, wikiSource } from './wiki-notes';
 import { CropPlanner } from './crop-planner/planner';
 
 const shortcuts = [
@@ -29,16 +27,7 @@ const greetings = [
 
 type WorkspaceView = 'chat' | 'history' | 'planner';
 
-function isChatReference(value: unknown): value is ChatReference {
-  return value === 'spring-crops' || isCropSeason(value) || isWikiReference(value);
-}
-
-function messageSources(message: ChatMessage) {
-  const ids = Array.isArray(message.references) ? message.references : [message.reference];
-  return [...new Set(ids.filter(isChatReference).map((id) => id === 'spring-crops' ? 'spring' : id))].map((id) =>
-    isCropSeason(id) ? { title: `${cropSeasons[id].label} crops`, url: cropSeasons[id].reference } : wikiSource(id),
-  );
-}
+const replyNotes = ['Looking for useful notes…', 'Putting a reply together…', 'Still working on your reply…'];
 
 function scrollToLatest() {
   const page = document.documentElement;
@@ -46,9 +35,29 @@ function scrollToLatest() {
   if (page.scrollTop < end) page.scrollTop = end;
 }
 
+function ReplyLoading() {
+  const [step, setStep] = useState(0);
+
+  useEffect(() => {
+    const preparing = window.setTimeout(() => setStep(1), 1600);
+    const waiting = window.setTimeout(() => setStep(2), 5500);
+    return () => {
+      window.clearTimeout(preparing);
+      window.clearTimeout(waiting);
+    };
+  }, []);
+
+  return (
+    <p className="bubble answer reply-loading" role="status">
+      <span className="reply-loading-dot" aria-hidden="true" />
+      <span key={step} className="reply-loading-note">{replyNotes[step]}</span>
+    </p>
+  );
+}
+
 function LiveReply({ progress }: { progress: ReplyProgress }) {
   const text = useSyncExternalStore(progress.subscribe, progress.getSnapshot);
-  return <p className={text ? 'bubble answer reply-typing' : 'bubble answer'}>{text || 'Junimo is thinking…'}</p>;
+  return text ? <p className="bubble answer reply-typing">{text}</p> : <ReplyLoading />;
 }
 
 export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceView }) {
@@ -75,6 +84,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const followLatest = useRef(true);
   const sidebarOpen = sidebarPinned || sidebarPreview;
   const activeChat = chats.find((chat) => chat.id === activeId);
+  const activeReply = pending?.chatId === activeChat?.id ? pending : undefined;
   const conversationOpen = view === 'chat' && Boolean(activeChat);
   const matches = chats.filter((chat) =>
     chatTitle(chat).toLowerCase().includes(search.trim().toLowerCase()),
@@ -192,20 +202,17 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         body: JSON.stringify({ messages: chat.messages.slice(-maxContextMessages) }),
         signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         const problem = await response.json().catch(() => null);
         throw new Error(problem?.error ?? 'The chat server could not respond.');
       }
       if (!response.body) throw new Error('The chat server returned an empty response.');
 
-      const text = await readReply(response.body, progress.show);
+      const text = await readReply(response.body, progress.show, controller.signal);
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
-      const sourceHeader = response.headers.get('X-Junimo-References') ?? response.headers.get('X-Junimo-Reference');
-      const references = sourceHeader?.split(',').map((id) => id.trim()).filter(isChatReference) ?? [];
-      if (references.length === 1) reply.reference = references[0];
-      if (references.length > 1) reply.references = references;
       setChats((previous) => previous.map((item) => item.id === chat.id
         ? { ...item, messages: [...item.messages, reply] }
         : item));
@@ -216,14 +223,24 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         : error instanceof Error ? error.message : 'The reply failed. Try again.';
       setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: message } : item));
     } finally {
-      replyRequest.current = null;
-      setPending(undefined);
+      if (replyRequest.current?.controller === controller) {
+        replyRequest.current = null;
+        setPending(undefined);
+      }
     }
+  }
+
+  function stopReply() {
+    const request = replyRequest.current;
+    if (!request) return;
+    replyRequest.current = null;
+    request.controller.abort();
+    setPending(undefined);
   }
 
   function deleteChats(ids: string[]) {
     const request = replyRequest.current;
-    if (request && ids.includes(request.chatId)) request.controller.abort();
+    if (request && ids.includes(request.chatId)) stopReply();
     setChats((previous) => previous.filter(({ id }) => !ids.includes(id)));
     setSelected((previous) => previous?.filter((id) => !ids.includes(id)) ?? null);
     if (activeId && ids.includes(activeId)) {
@@ -242,9 +259,12 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         onChange={(event) => setPrompt(event.target.value)}
         placeholder={activeChat ? 'Ask something…' : 'What’s the best crop to plant in the Summer?'}
       />
-      {prompt.trim() && (
-        <button type="submit" className="send" aria-label="Send message" disabled={Boolean(pending)}><Icon name="send" /></button>
-      )}
+      {pending ? (
+        <button type="button" className="send" aria-label="Cancel reply" title="Cancel reply" onClick={() => {
+          stopReply();
+          input.current?.focus();
+        }}><Icon name="stop" /></button>
+      ) : prompt.trim() && <button type="submit" className="send" aria-label="Send message"><Icon name="send" /></button>}
     </form>
   );
 
@@ -373,21 +393,13 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             </div>
           </header>
           <div ref={messageList} className="messages" role="region" aria-label="Chat messages">
-            {activeChat.messages.map((message, index) => {
-              const sources = messageSources(message);
-              return (
-                <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>
-                  {message.content}
-                  {sources.map(({ title, url }) => (
-                    <div className="chat-reference" key={url}><small>Reference: <a href={url} target="_blank" rel="noreferrer">Stardew Valley Wiki — {title}</a></small></div>
-                  ))}
-                </div>
-              );
-            })}
-            {pending?.chatId === activeChat.id && <LiveReply progress={pending} />}
-            {activeChat.error && (
+            {activeChat.messages.map((message, index) => (
+              <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>{message.content}</div>
+            ))}
+            {activeReply && <LiveReply progress={activeReply} />}
+            {!activeReply && (activeChat.error || activeChat.messages.at(-1)?.role === 'user') && (
               <div className="bubble answer">
-                <div role="alert">{activeChat.error}</div>
+                {activeChat.error ? <div role="alert">{activeChat.error}</div> : <div role="status">Reply stopped.</div>}
                 <div className="actions"><button type="button" disabled={Boolean(pending)} onClick={() => void generateReply(activeChat)}>Retry</button></div>
               </div>
             )}

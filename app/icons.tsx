@@ -6,6 +6,7 @@ const shapes = {
   search: <><circle cx="10" cy="10" r="6" /><path d="m14.5 14.5 4.5 4.5" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   send: <path d="M2 12h19m-6-6 6 6-6 6" />,
+  stop: <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none" />,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="1" /><path d="M7 3v4m10-4v4M3 9h18m-14 5h3v3H7z" /></>,
   mail: <><rect x="2" y="4" width="20" height="16" rx="1" /><path d="m2 6 10 7 10-7" /></>,
   sprout: <path d="M12 22v-9m0 0C6 13 3 10 3 5c6 0 9 3 9 8Zm0 2c0-7 3-11 9-11 0 6-3 11-9 11Z" />,
