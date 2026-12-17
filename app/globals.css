@@ -445,6 +445,19 @@ input::placeholder { color: var(--muted); }
 .bubble .actions { margin-top: 12px; }
 .question { justify-self: end; max-width: 85%; padding-inline: clamp(16px, 2.2vw, 32px); background: #fff672; }
 .answer { justify-self: start; max-width: min(88%, 729px); padding: clamp(14px, 2.2vw, 26px); background: var(--paper); }
+@media (prefers-reduced-motion: no-preference) {
+  .reply-typing::after {
+    content: '';
+    display: inline-block;
+    width: 2px;
+    height: .85em;
+    margin-inline-start: 3px;
+    vertical-align: -.05em;
+    background: var(--olive);
+    animation: reply-caret 900ms step-end infinite;
+  }
+}
+@keyframes reply-caret { 50% { opacity: 0; } }
 
 .history {
   display: grid;

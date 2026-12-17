@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
+import { readReply } from './chat-reply';
 import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
@@ -145,7 +146,6 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     sending.current = true;
     setPending({ chatId: chat.id, text: '' });
     setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: undefined } : item));
-    let pendingFrame: number | undefined;
 
     try {
       const response = await fetch('/api/chat', {
@@ -159,19 +159,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       }
       if (!response.body) throw new Error('The chat server returned an empty response.');
 
-      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
-      let text = '';
-      while (true) {
-        const chunk = await reader.read();
-        if (chunk.done) break;
-        text += chunk.value;
-        if (pendingFrame === undefined) {
-          pendingFrame = requestAnimationFrame(() => {
-            pendingFrame = undefined;
-            setPending({ chatId: chat.id, text });
-          });
-        }
-      }
+      const text = await readReply(response.body, (partial) => setPending({ chatId: chat.id, text: partial }));
       if (!text.trim()) throw new Error('Ollama returned no reply. Check that the model can run, then retry.');
 
       const reply: ChatMessage = { role: 'assistant', content: text };
@@ -186,7 +174,6 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         : error instanceof Error ? error.message : 'The reply failed. Try again.';
       setChats((previous) => previous.map((item) => item.id === chat.id ? { ...item, error: message } : item));
     } finally {
-      if (pendingFrame !== undefined) cancelAnimationFrame(pendingFrame);
       sending.current = false;
       setPending(undefined);
     }
@@ -328,7 +315,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
                 </div>
               );
             })}
-            {pendingText !== undefined && <p className="bubble answer">{pendingText || 'Checking wiki notes…'}</p>}
+            {pendingText !== undefined && (
+              <p className={pendingText ? 'bubble answer reply-typing' : 'bubble answer'}>{pendingText || 'Junimo is thinking…'}</p>
+            )}
             {activeChat.error && (
               <div className="bubble answer">
                 <div role="alert">{activeChat.error}</div>

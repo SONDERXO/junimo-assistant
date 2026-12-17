@@ -30,15 +30,8 @@ export async function POST(request: Request) {
   const reference = wikiReference?.id ?? cropReference?.season;
   const notes = wikiReference?.notes ?? cropReference?.notes;
   const latest = messages.at(-1)?.content ?? '';
-  if (!reference || !notes) {
-    const needsSeason = /\b(?:which|what|best)\b.*\b(?:crops?|seeds?|plant)\b/i.test(latest);
-    return new Response(needsSeason
-      ? 'Which season are you in? I can use the Stardew Valley Wiki crop notes to suggest what to plant.'
-      : 'I don’t have a verified Stardew Valley Wiki note for that question yet. Try naming the crop, fish, villager, or mechanic you’re asking about.');
-  }
-
   const answer = wikiReference?.answer ?? (cropReference && seedPriceAnswerFor(latest, cropReference.season));
-  const headers = { 'X-Junimo-Reference': reference };
+  const headers = reference ? { 'X-Junimo-Reference': reference } : undefined;
   if (answer) return new Response(answer, { headers });
 
   const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
@@ -60,10 +53,15 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
   }
 
-  const instructions = 'You are Junimo Assistant. Use the conversation for context and the verified Stardew Valley Wiki notes below for game facts. If the notes do not answer the question, say what you could not verify. Ask one focused question if player context is missing. Lead with the answer in plain text. For a simple question, use one to three short sentences. Flag major spoilers and let the app provide the source link.';
+  const instructions = [
+    'You are Junimo Assistant, a friendly Stardew Valley guide. Respond naturally to greetings and give practical advice for general questions.',
+    'Use earlier messages for context. Ask one focused question when a missing detail would change the advice. Flag major spoilers.',
+    'Lead with the answer in plain text. Use one to three short sentences for simple questions.',
+    'Use any supplied wiki notes for the facts they cover. Give general guidance when there is no matching note and mention uncertainty only when it affects a specific claim. The app handles citations, so do not invent sources or links.',
+  ].join(' ');
   const reply = streamText({
     model: ollama.chatModel(model),
-    system: `${instructions}\n\n${notes}`,
+    system: notes ? `${instructions}\n\nStardew Valley Wiki notes:\n${notes}` : instructions,
     messages: messages.map(({ role, content }) => ({ role, content })),
     maxOutputTokens: 320,
     maxRetries: 0,
