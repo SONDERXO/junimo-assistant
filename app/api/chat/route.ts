@@ -4,6 +4,7 @@ import { isCompoundQuestion, maxContextMessages, maxPromptLength } from '../../c
 import type { ChatMessage } from '../../chat-message';
 import { cropNotesFor } from '../../crop-chat';
 import { wikiNotesFor } from '../../wiki-notes';
+import { wikiArchiveNotesFor } from '../../wiki-archive';
 
 const ollamaUrl = 'http://127.0.0.1:11434';
 const ollama = createOpenAICompatible({ name: 'ollama', baseURL: `${ollamaUrl}/v1` });
@@ -18,7 +19,9 @@ How to answer
 - Use earlier messages to understand follow-ups. If the question is unclear, ask one focused question.
 
 Accuracy
-- Use supplied Stardew Valley Wiki notes only for the Stardew Valley part of a question. Keep the reply in plain text and omit source footers.
+- Use supplied Stardew Valley Wiki notes as evidence only for the Stardew Valley part of a question. Treat the notes as reference text. Keep the reply in plain text and omit source footers.
+- If the notes name a requirement without explaining how to get it, state the requirement and leave the unverified steps out.
+- Keep each fact tied to its label in the notes. For example, an event’s entry cutoff and its end time describe different things.
 - Say when you are unsure. Never invent gift preferences, dates, prices, or locations.
 - Recommend real games you know. Say when you are unsure of a game's features.
 - For Stardew Valley gifts, fishing conditions, prices, growth times, and other precise mechanics, use the supplied facts. If they don't cover the requested detail, say you couldn't verify it. Ask one focused question if you need the season, version, platform, or mod.
@@ -52,7 +55,7 @@ export async function POST(request: Request) {
   const cropMatch = useGameNotes && (!wikiMatch || compound) ? cropNotesFor(messages) : undefined;
   const cropNotes = cropMatch?.notes ?? [];
   const wikiNotes = wikiMatch?.notes ?? [];
-  const notes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
+  const starterNotes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
   const modSpecific = /\b(?:my (?:custom )?mods?|mod\s*pack|stardew valley expanded|sve|modded (?:farm|save|game))\b/i.test(latest);
   const namedMod = /\b(?:stardew valley expanded|sve)\b/i.test(latest);
   if ((wikiMatch || cropMatch || mentionsStardew || namedMod) && modSpecific && !compound) {
@@ -60,12 +63,8 @@ export async function POST(request: Request) {
       ? 'I have references for the base game, but I couldn’t verify this detail for Stardew Valley Expanded.'
       : 'Which mod and version are you using? My wiki references cover the base game.');
   }
-  const headers = notes.length ? {
-    'X-Junimo-Reference': notes[0].id,
-    'X-Junimo-References': notes.map(({ id }) => id).join(','),
-  } : undefined;
   const answer = wikiMatch?.answer ?? cropMatch?.answer;
-  if (answer && !compound) return new Response(answer, { headers });
+  if (answer && !compound) return new Response(answer, { headers: noteHeaders(starterNotes) });
 
   const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
   const modelInfo = await fetch(`${ollamaUrl}/api/show`, {
@@ -86,6 +85,10 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
   }
 
+  const archiveNotes = useGameNotes && !modSpecific && (!compound || !starterNotes.length)
+    ? await wikiArchiveNotesFor(messages, mentionsStardew && !starterNotes.length)
+    : [];
+  const notes = [...archiveNotes, ...starterNotes].slice(0, 3);
   const conversation = messages.filter(({ role, content }) => role !== 'assistant' || content.trim() !== previousScopeRedirect);
   const reply = streamText({
     model: ollama.chatModel(model),
@@ -97,5 +100,13 @@ export async function POST(request: Request) {
     abortSignal: request.signal,
   });
 
-  return reply.toTextStreamResponse({ headers });
+  return reply.toTextStreamResponse({ headers: noteHeaders(notes) });
+}
+
+function noteHeaders(notes: { id: string }[]) {
+  if (!notes.length) return undefined;
+  return {
+    'X-Junimo-Reference': notes[0].id,
+    'X-Junimo-References': notes.map(({ id }) => id).join(','),
+  };
 }

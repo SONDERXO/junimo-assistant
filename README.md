@@ -16,4 +16,16 @@ The browser sends recent messages to `/api/chat`. When Junimo needs to generate 
 
 Junimo searches a local index of selected Stardew Valley Wiki records for crops, fish, villagers, gifts, and a few guides. Exact lookups and supported seed-budget questions use verified data and the Crop Planner’s calculations. Broader game questions stream from Ollama with up to three relevant records. To stop an active reply, use the stop button in the composer. Your message stays in the chat so you can retry.
 
-The starter index works offline and covers selected base-game topics. Its facts come from the [Stardew Valley Wiki](https://stardewvalleywiki.com/), which publishes its content under [CC BY-NC-SA 3.0](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights).
+The starter index works offline and covers selected base-game topics. Its facts come from the [Stardew Valley Wiki](https://stardewvalleywiki.com/), which publishes its text under [CC BY-NC-SA 3.0](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights).
+
+## Import the English wiki archive
+
+Download the [October 2026 Kiwix snapshot](https://download.kiwix.org/zim/other/stardewvalleywiki_en_all_2026-10.zim) or a newer English snapshot. With Python installed, run these commands in PowerShell from the project folder. Replace the archive path with the location of your download.
+
+```powershell
+py -m venv .wiki-tools
+.\.wiki-tools\Scripts\python.exe -m pip install libzim==4.1.0 beautifulsoup4==4.14.3
+.\.wiki-tools\Scripts\python.exe scripts/import-wiki.py 'C:\path\to\stardewvalleywiki_en_all_2026-10.zim'
+```
+
+The importer saves article text under `%LOCALAPPDATA%\JunimoAssistant\wiki-index.json`. Restart the app after refreshing the index. Junimo can search the snapshot offline and send up to three passages to Ollama. The built-in lookups still handle exact facts and planner calculations. The archive and generated index are local data downloads.

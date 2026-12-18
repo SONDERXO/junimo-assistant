@@ -1,6 +1,7 @@
 /AGENTS.md
 /node_modules/
 /.next/
+/.wiki-tools/
 /next-env.d.ts
 /.env*
 *.tsbuildinfo
