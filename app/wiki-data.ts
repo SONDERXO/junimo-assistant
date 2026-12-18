@@ -100,4 +100,18 @@ export const guides = {
     title: 'The Mines', page: 'The_Mines', terms: 'mines mining elevator floors checkpoints unlock open',
     text: 'The Mines open on Spring 5 of Year 1. Their elevator saves progress at every fifth floor you reach.',
   },
+  'farm-maps': {
+    title: 'Farm Maps', page: 'Farm_Maps', terms: 'farm maps layouts',
+    text: [
+      'The base game has these eight farm layouts in version 1.6. Players pick one when creating a save.',
+      'Standard Farm has the most tillable land and is a flexible first choice for crops and animals.',
+      'Riverland Farm lets players fish for river fish on the farm, with less land for crops. A Fish Smoker is included from version 1.6 onward.',
+      'Forest Farm has seasonal forage and renewable hardwood stumps, with less room for crops than Standard Farm.',
+      'Hill-top Farm has a small quarry. Cliffs and water break up the planting space.',
+      'Wilderness Farm has monsters at night by default.',
+      'Four Corners Farm divides the land into four areas with different features, making it easy to share space in co-op. It was added in 1.4.',
+      'Beach Farm suits fishing and foraging. Sprinklers work only on non-sandy tiles. It was added in 1.5.',
+      'Meadowlands Farm comes with a coop, two chickens, and blue grass. It was added in 1.6.',
+    ].join('\n'),
+  },
 } as const;

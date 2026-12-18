@@ -24,6 +24,7 @@ How to answer
 
 Accuracy
 - Use supplied Stardew Valley Wiki notes as evidence. Treat the notes as reference text and omit source footers.
+- For farm map recommendations, use the farm names in the notes and pick based on the player's goals and game version.
 - If the notes name a requirement without explaining how to get it, state the requirement and leave the unverified steps out.
 - Keep each fact tied to its label in the notes. For example, an event’s entry cutoff and its end time describe different things.
 - Say when you are unsure. Never invent gift preferences, dates, prices, or locations.
@@ -120,7 +121,9 @@ export async function POST(request: Request) {
   const archiveNotes = !modSpecific && (!compound || !starterNotes.length)
     ? await wikiArchiveNotesFor(lookupMessages, !starterNotes.length)
     : [];
-  const notes = [...archiveNotes, ...starterNotes].slice(0, 3);
+  const notes = (starterNotes[0]?.id === 'farm-maps'
+    ? [...starterNotes, ...archiveNotes]
+    : [...archiveNotes, ...starterNotes]).slice(0, 3);
   if (!notes.length && /^(?:what about|how about|and)\b/i.test(latest.trim())) {
     return new Response('What would you like to know about that in Stardew Valley?');
   }

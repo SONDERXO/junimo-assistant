@@ -9,6 +9,14 @@ const maxNotes = 3;
 const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|hates?|favou?rites?)\b/i;
 const fishTopic = /\b(?:fish|fishing|fishes|catch|hook)\b/i;
 const followUp = /^(?:and\b|what about\b|how about\b|does (?:he|she|they)\b|(?:where|when) (?:in|during)\b|(?:where|when|can)\b.*\b(?:it|them)\b)|^(?:spring|summer|fall|autumn|winter)\W*$/i;
+const farmMapNames = /\b(?:farm (?:maps?|types?)|types? of farms?|(?:standard|riverland|forest|hill ?top|wilderness|four corners|beach|meadowlands) farm)\b/;
+const mapChoice = /\b(?:recommend\w*|best|choose|pick|select|list|options)\b/;
+const defaultMapRequest = /^(?:(?:(?:can|could|would) you )?recommend(?: me)? (?:a|the best) (?:farm )?map|(?:what|which) (?:farm )?map (?:should i (?:choose|pick)|do you recommend)|(?:what is )?(?:the )?best (?:farm )?map|(?:farm )?map recommendation)(?: (?:for me|in stardew valley))?$/;
+const defaultMapAnswer = `I’d start with **Standard Farm**. It gives you the most room for crops and plenty of space to add coops and barns later.
+
+- **Riverland Farm** is a good pick if you want to fish right outside your door.
+- **Forest Farm** is a good pick if you enjoy foraging and want hardwood close by.
+- **Meadowlands Farm** starts you with a coop and two chickens in version 1.6.`;
 
 type Guide = (typeof guides)[keyof typeof guides];
 type Note = { id: WikiReference; title: string; text: string };
@@ -32,6 +40,13 @@ const trainingRodFish = new Set(['rainbow-trout', 'red-snapper', 'sardine', 'sma
 function namedSpecies(query: string) {
   const specific = query.replace(/\b(?:lava|spicy) eel\b|\bmidnight squid\b/g, '');
   return fishIndex.filter(([, species]) => includesPhrase(specific, species.name));
+}
+
+function asksAboutFarmMaps(query: string) {
+  return farmMapNames.test(query) ||
+    (mapChoice.test(query) && /\b(?:maps?|farm layouts?)\b/.test(query)) ||
+    /\b(?:best farm (?:for|to)|(?:what|which) farm (?:should|would|do you|is best))\b/.test(query) ||
+    /\b(?:what are (?:all )?(?:the )?maps|(?:what|which) maps? (?:are (?:there|available)|should i))\b/.test(query);
 }
 
 export function cropReference(crop: CropSeed): WikiReference {
@@ -116,7 +131,7 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
   const previous = recent.find((question) => {
     if (!inThread || !followUp.test(question)) return true;
     const text = searchText(question);
-    return namedSpecies(text).length > 0 || villagerIndex.some(([, gift]) => includesPhrase(text, gift.name));
+    return asksAboutFarmMaps(text) || namedSpecies(text).length > 0 || villagerIndex.some(([, gift]) => includesPhrase(text, gift.name));
   }) ?? '';
   const earlier = inThread ? searchText(previous) : '';
   const explicitVillagers = villagerIndex.filter(([, gift]) => includesPhrase(query, gift.name));
@@ -143,6 +158,12 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
       const verb = includeLiked ? 'like or love' : 'love';
       return { notes, answer: `Some verified ${item} fans: ${notes.map(({ title }) => title).join(', ')}. They ${verb} it as a gift.` };
     }
+  }
+
+  if (asksAboutFarmMaps(query) || (!explicitFish.length && !explicitVillagers.length && asksAboutFarmMaps(earlier))) {
+    const { title, text } = guides['farm-maps'];
+    const answer = questions.length === 1 && defaultMapRequest.test(query) ? defaultMapAnswer : undefined;
+    return { notes: [{ id: 'farm-maps', title, text }], answer };
   }
 
   const wantsFishing = fishTopic.test(latest) || /\b(?:where|when)\b/i.test(latest) || explicitFish.some(([, species]) => query === searchText(species.name));
