@@ -93,7 +93,7 @@ export const guides = {
     text: 'Fishing varies by location, time, season, and weather. Ask for the missing detail when it changes what players can catch.',
   },
   'training-rod': {
-    title: 'Training Rod', page: 'Training_Rod', terms: 'training rod beginner easier green bar willy bait tackle',
+    title: 'Training Rod', page: 'Training_Rod', terms: 'training rod beginner easier green bar willy bait tackle fishing trouble',
     text: 'Willy sells the Training Rod for 25g. Below fishing level 5, it makes the green bar the same size as at level 5. It catches fish with difficulty below 50 and cannot use bait or tackle.',
   },
   mines: {

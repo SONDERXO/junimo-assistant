@@ -9,6 +9,7 @@ import { wikiArchiveNotesFor } from '../../wiki-archive';
 const ollamaUrl = 'http://127.0.0.1:11434';
 const ollama = createOpenAICompatible({ name: 'ollama', baseURL: `${ollamaUrl}/v1` });
 const previousScopeRedirect = 'I can only help with Stardew Valley. What would you like to know about the game?';
+const shortAgreement = /^(?:i said[,.]?\s+)?(?:yes|yeah|yep|yup|sure|ok(?:ay)?|alright|sounds good|go ahead|please do|that works)(?:[\s,]+(?:sure|please|thanks|okay|ok|go ahead))*[.!]*$/i;
 
 const instructions = `You are Junimo Assistant, a guide for Stardew Valley. Treat every player question as a question about Stardew Valley, even when the player leaves the game's name out.
 
@@ -18,6 +19,7 @@ How to answer
 - Respond naturally to greetings.
 - When asked who you are, introduce yourself as Junimo Assistant.
 - Use earlier messages to understand in-game follow-ups. If the question is unclear, ask one focused question.
+- When the player accepts a suggestion or offer, continue with the next useful action. Ask another question only when the answer would change what the player should do.
 
 Accuracy
 - Use supplied Stardew Valley Wiki notes as evidence. Treat the notes as reference text. Keep the reply in plain text and omit source footers.
@@ -36,6 +38,34 @@ function isChatMessage(value: unknown): value is ChatMessage {
     (value.role === 'assistant' || value.content.length <= maxPromptLength);
 }
 
+function keepNextSteps(previousReply: string) {
+  const sentenceBreak = /(?<=[.!?])\s+/;
+  const previousSentences = new Set(previousReply.split(sentenceBreak).map((sentence) => sentence.trim().toLowerCase()));
+  let pending = '';
+  let receivedText = false;
+  let sentText = false;
+
+  function send(sentence: string, controller: TransformStreamDefaultController<string>) {
+    const text = sentence.trim();
+    if (!text || text.includes('?') || previousSentences.has(text.toLowerCase())) return;
+    controller.enqueue(sentText ? ` ${text}` : text);
+    sentText = true;
+  }
+
+  return new TransformStream<string, string>({
+    transform(chunk, controller) {
+      receivedText ||= Boolean(chunk.trim());
+      const sentences = (pending + chunk).split(sentenceBreak);
+      pending = sentences.pop() ?? '';
+      sentences.forEach((sentence) => send(sentence, controller));
+    },
+    flush(controller) {
+      send(pending, controller);
+      if (receivedText && !sentText) controller.enqueue('Start with the first activity we discussed and give it a try during your next day in the game.');
+    },
+  });
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const messages: unknown = body?.messages;
@@ -46,9 +76,13 @@ export async function POST(request: Request) {
   }
 
   const latest = messages.at(-1)?.content ?? '';
+  const preceding = messages.at(-2);
+  const agreed = preceding?.role === 'assistant' && shortAgreement.test(latest.trim());
+  const topicIndex = agreed ? messages.findLastIndex(({ role, content }) => role === 'user' && !shortAgreement.test(content.trim())) : -1;
+  const lookupMessages = agreed ? messages.slice(0, topicIndex + 1) : messages;
   const compound = isCompoundQuestion(latest);
-  const wikiMatch = wikiNotesFor(messages);
-  const cropMatch = !wikiMatch || compound ? cropNotesFor(messages) : undefined;
+  const wikiMatch = wikiNotesFor(lookupMessages);
+  const cropMatch = !wikiMatch || compound ? cropNotesFor(lookupMessages) : undefined;
   const cropNotes = cropMatch?.notes ?? [];
   const wikiNotes = wikiMatch?.notes ?? [];
   const starterNotes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
@@ -60,7 +94,8 @@ export async function POST(request: Request) {
       : 'Which mod and version are you using? My wiki references cover the base game.');
   }
   const answer = wikiMatch?.answer ?? cropMatch?.answer;
-  if (answer && !compound) return new Response(answer, { headers: noteHeaders(starterNotes) });
+  const asksForDetail = answer?.endsWith('?') && !starterNotes.length;
+  if (answer && !compound && (!agreed || asksForDetail)) return new Response(answer, { headers: noteHeaders(starterNotes) });
 
   const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
   const modelInfo = await fetch(`${ollamaUrl}/api/show`, {
@@ -82,21 +117,29 @@ export async function POST(request: Request) {
   }
 
   const archiveNotes = !modSpecific && (!compound || !starterNotes.length)
-    ? await wikiArchiveNotesFor(messages, !starterNotes.length)
+    ? await wikiArchiveNotesFor(lookupMessages, !starterNotes.length)
     : [];
   const notes = [...archiveNotes, ...starterNotes].slice(0, 3);
   if (!notes.length && /^(?:what about|how about|and)\b/i.test(latest.trim())) {
     return new Response('What would you like to know about that in Stardew Valley?');
   }
   const conversation = messages.filter(({ role, content }) => role !== 'assistant' || content.trim() !== previousScopeRedirect);
+  let followUpInstruction = 'Answer in the context of Stardew Valley. If this has no clear in-game meaning, ask what the player means in the game.';
+  let actionOnly = false;
+  if (agreed) {
+    const previousQuestion = preceding.content.trim().split(/[.!?]\s+|\n/).at(-1) ?? '';
+    const missingDetail = previousQuestion.endsWith('?') && /^(?:(?:what|which) (?:game )?(?:season|day|year|platform|version|mod)\b|how (?:much|many)\b.*\b(?:gold|tiles?|seeds?)\b)/i.test(previousQuestion);
+    actionOnly = !missingDetail;
+    followUpInstruction = missingDetail
+      ? 'The player agreed without giving the specific detail requested in your last question. Ask for that detail in one short sentence.'
+      : 'The player accepted your offer. Give one concrete Stardew Valley action they can take now. Use the supplied notes for that step when available. Pick a reasonable default for optional choices like activities or seeds. End with the action. Do not include a question or repeat your earlier suggestion.';
+  }
   const reply = streamText({
     model: ollama.chatModel(model),
     system: notes.length ? `${instructions}\n\nStardew Valley Wiki reference notes:\n${notes.map(({ title, text }) => `${title}: ${text}`).join('\n')}` : instructions,
     messages: conversation.map(({ role, content }, index) => ({
       role,
-      content: index === conversation.length - 1
-        ? `${content}\n\nAnswer in the context of Stardew Valley. If this has no clear in-game meaning, ask what the player means in the game.`
-        : content,
+      content: index === conversation.length - 1 ? `${content}\n\n${followUpInstruction}` : content,
     })),
     maxOutputTokens: 320,
     temperature: 0.2,
@@ -104,7 +147,11 @@ export async function POST(request: Request) {
     abortSignal: request.signal,
   });
 
-  return reply.toTextStreamResponse({ headers: noteHeaders(notes) });
+  const response = reply.toTextStreamResponse({ headers: noteHeaders(notes) });
+  if (!actionOnly || !response.body) return response;
+  const steps = response.body.pipeThrough(new TextDecoderStream())
+    .pipeThrough(keepNextSteps(preceding.content)).pipeThrough(new TextEncoderStream());
+  return new Response(steps, { headers: response.headers });
 }
 
 function noteHeaders(notes: { id: string }[]) {
