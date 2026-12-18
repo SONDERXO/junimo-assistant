@@ -448,6 +448,14 @@ input::placeholder { color: var(--muted); }
 .bubble .actions { margin-top: 12px; }
 .question { justify-self: end; max-width: 85%; padding-inline: clamp(16px, 2.2vw, 32px); background: #fff672; }
 .answer { justify-self: start; max-width: min(88%, 729px); padding: clamp(14px, 2.2vw, 26px); background: var(--paper); }
+.reply-content { white-space: normal; }
+.reply-content :is(p, pre) { white-space: pre-wrap; }
+.reply-content :is(p, ol, ul, blockquote, pre, h1, h2, h3, h4, h5, h6) { margin-block: .65em; }
+.reply-content :is(ol, ul) { padding-inline-start: 1.5em; }
+.reply-content li + li { margin-block-start: .25em; }
+.reply-content :is(h1, h2, h3, h4, h5, h6) { font-size: 1em; font-weight: 650; }
+.reply-content > :first-child, .reply-content li > :first-child { margin-block-start: 0; }
+.reply-content > :last-child, .reply-content li > :last-child { margin-block-end: 0; }
 .reply-loading {
   display: flex;
   align-items: center;
@@ -466,7 +474,9 @@ input::placeholder { color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
   .reply-loading-dot { animation: reply-wait 1.5s ease-in-out infinite; }
   .reply-loading-note { animation: reply-note-in 240ms ease-out both; }
-  .reply-typing::after {
+  .reply-typing > :last-child:is(p, h1, h2, h3, h4, h5, h6)::after,
+  .reply-typing > :is(ol, ul):last-child > li:last-child:not(:has(> :is(p, ol, ul)))::after,
+  .reply-typing > :is(ol, ul):last-child > li:last-child > p:last-child::after {
     content: '';
     display: inline-block;
     width: 2px;

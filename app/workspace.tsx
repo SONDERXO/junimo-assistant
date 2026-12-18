@@ -6,6 +6,7 @@ import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
 import { createReplyProgress, readReply } from './chat-reply';
 import type { ReplyProgress } from './chat-reply';
+import { ReplyContent } from './reply-content';
 import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
@@ -57,7 +58,7 @@ function ReplyLoading() {
 
 function LiveReply({ progress }: { progress: ReplyProgress }) {
   const text = useSyncExternalStore(progress.subscribe, progress.getSnapshot);
-  return text ? <p className="bubble answer reply-typing">{text}</p> : <ReplyLoading />;
+  return text ? <ReplyContent text={text} typing /> : <ReplyLoading />;
 }
 
 export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceView }) {
@@ -393,9 +394,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             </div>
           </header>
           <div ref={messageList} className="messages" role="region" aria-label="Chat messages">
-            {activeChat.messages.map((message, index) => (
-              <div key={index} className={`bubble ${message.role === 'user' ? 'question' : 'answer'}`}>{message.content}</div>
-            ))}
+            {activeChat.messages.map((message, index) => message.role === 'assistant'
+              ? <ReplyContent key={index} text={message.content} />
+              : <div key={index} className="bubble question">{message.content}</div>,
+            )}
             {activeReply && <LiveReply progress={activeReply} />}
             {!activeReply && (activeChat.error || activeChat.messages.at(-1)?.role === 'user') && (
               <div className="bubble answer">
