@@ -3,6 +3,7 @@ import { streamText } from 'ai';
 import { isCompoundQuestion, maxContextMessages, maxPromptLength } from '../../chat-message';
 import type { ChatMessage } from '../../chat-message';
 import { cropNotesFor } from '../../crop-chat';
+import { npcRosterAnswer, npcRosterReference } from '../../npc-roster';
 import { wikiNotesFor } from '../../wiki-notes';
 import { wikiArchiveNotesFor } from '../../wiki-archive';
 
@@ -28,6 +29,7 @@ Accuracy
 - If the notes name a requirement without explaining how to get it, state the requirement and leave the unverified steps out.
 - Keep each fact tied to its label in the notes. For example, an event’s entry cutoff and its end time describe different things.
 - Say when you are unsure. Never invent gift preferences, dates, prices, or locations.
+- Use the roster to verify base-game NPC names and use its spelling. Its categories apply to 1.6. Earlier replies can contain mistakes and are not evidence. If you cannot verify a character, ask about the spelling or mod. Use wiki notes for details about characters and say when you cannot verify a detail.
 - For Stardew Valley gifts, fishing conditions, prices, growth times, and other precise mechanics, use the supplied facts. If they don't cover the requested detail, say you couldn't verify it. Ask one focused question if you need the season, version, platform, or mod.
 - If an answer depends on the game version, platform, or mods, say so or ask which the player uses.
 - For a seasonal Stardew Valley recommendation, ask which season it is if you need it. Avoid story spoilers unless the player asks for them.`;
@@ -83,11 +85,6 @@ export async function POST(request: Request) {
   const topicIndex = agreed ? messages.findLastIndex(({ role, content }) => role === 'user' && !shortAgreement.test(content.trim())) : -1;
   const lookupMessages = agreed ? messages.slice(0, topicIndex + 1) : messages;
   const compound = isCompoundQuestion(latest);
-  const wikiMatch = wikiNotesFor(lookupMessages);
-  const cropMatch = !wikiMatch || compound ? cropNotesFor(lookupMessages) : undefined;
-  const cropNotes = cropMatch?.notes ?? [];
-  const wikiNotes = wikiMatch?.notes ?? [];
-  const starterNotes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
   const namedMod = /\b(?:stardew valley expanded|sve)\b/i.test(latest);
   const modSpecific = namedMod || /\b(?:my (?:custom )?mods?|mod\s*pack|modded (?:farm|save|game))\b/i.test(latest);
   if (modSpecific && !compound) {
@@ -95,6 +92,14 @@ export async function POST(request: Request) {
       ? 'I have references for the base game, but I couldn’t verify this detail for Stardew Valley Expanded.'
       : 'Which mod and version are you using? My wiki references cover the base game.');
   }
+  const rosterAnswer = !compound && npcRosterAnswer(latest);
+  if (rosterAnswer) return new Response(rosterAnswer, { headers: noteHeaders([{ id: 'villagers' }]) });
+
+  const wikiMatch = wikiNotesFor(lookupMessages);
+  const cropMatch = !wikiMatch || compound ? cropNotesFor(lookupMessages) : undefined;
+  const cropNotes = cropMatch?.notes ?? [];
+  const wikiNotes = wikiMatch?.notes ?? [];
+  const starterNotes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
   const answer = wikiMatch?.answer ?? cropMatch?.answer;
   const asksForDetail = answer?.endsWith('?') && !starterNotes.length;
   if (answer && !compound && (!agreed || asksForDetail)) return new Response(answer, { headers: noteHeaders(starterNotes) });
@@ -140,7 +145,7 @@ export async function POST(request: Request) {
   }
   const reply = streamText({
     model: ollama.chatModel(model),
-    system: notes.length ? `${instructions}\n\nStardew Valley Wiki reference notes:\n${notes.map(({ title, text }) => `${title}: ${text}`).join('\n')}` : instructions,
+    system: `${instructions}\n\n${npcRosterReference}${notes.length ? `\n\nStardew Valley Wiki reference notes:\n${notes.map(({ title, text }) => `${title}: ${text}`).join('\n')}` : ''}`,
     messages: conversation.map(({ role, content }, index) => ({
       role,
       content: index === conversation.length - 1 ? `${content}\n\n${followUpInstruction}` : content,
