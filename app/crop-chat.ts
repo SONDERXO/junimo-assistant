@@ -2,11 +2,12 @@ import { isCompoundQuestion } from './chat-message';
 import type { ChatMessage } from './chat-message';
 import { cropCatalog } from './crop-catalog';
 import type { CropSeason, CropSeed } from './crop-catalog';
-import { cropSeasons, planCrop, recommendedCrops, seasonDays, seasonIn, seedLabel } from './crops';
+import { cropSeasons, cropSource, planCrop, recommendedCrops, seasonDays, seasonIn, seedLabel } from './crops';
 import { cropReference, searchText } from './wiki-notes';
 import type { WikiReference } from './wiki-notes';
+import type { WikiNote } from './wiki-reply';
 
-type Note = { id: CropSeason | WikiReference; title: string; text: string };
+type Note = WikiNote & { id: CropSeason | WikiReference };
 type CropMatch = { notes: Note[]; answer?: string };
 
 const cropTopic = /\b(?:crops?|seeds?|plant(?:ing)?|harvest(?:ing)?|grow(?:ing)?|farm(?:ing)?)\b/i;
@@ -35,7 +36,7 @@ function cropNote(crop: CropSeed): Note {
   const harvest = crop.growthDays === null ? 'Growth time varies.' : `First harvest after ${crop.growthDays} days.`;
   const regrowth = crop.regrowth ? ` Regrows every ${crop.regrowth} days.` : '';
   const sale = crop.salePrice === null ? 'Sale value varies.' : `Base sale price: ${crop.salePrice}g per crop.`;
-  return { id: cropReference(crop), title: crop.name, text: `${price} Grows in ${crop.seasons.join(', ')}. ${harvest}${regrowth} ${sale}${crop.note ? ` ${crop.note}` : ''}` };
+  return { id: cropReference(crop), title: crop.name, url: cropSource(crop), text: `${price} Grows in ${crop.seasons.join(', ')}. ${harvest}${regrowth} ${sale}${crop.note ? ` ${crop.note}` : ''}` };
 }
 
 const budgetPattern = /(?<![\d.,])(-?\d[\d,]*)\s*(?:g|gold)\b|\bbudget\s+(?:of\s+)?(-?\d[\d,]*)\b/i;
@@ -95,7 +96,7 @@ export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
     return budget !== undefined && safeToAnswer ? { notes: [], answer: 'Which season are you planting in?' } : undefined;
   }
 
-  const { label } = cropSeasons[season];
+  const { label, reference } = cropSeasons[season];
   const day = latestNumber(cropQuestions.filter((question) => !seasonIn(question) || seasonIn(question) === season), dayPattern);
   const tiles = latestNumber(cropQuestions, tilePattern);
   if (budget !== undefined && safeToAnswer && season === 'winter' && !named.length && !/\b(?:greenhouse|ginger island)\b/i.test(latest)) {
@@ -106,7 +107,7 @@ export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
       return { notes: [], answer: 'How much gold do you have to spend on seeds?' };
     }
     if (day !== undefined && (day < 1 || day > seasonDays)) {
-      return { notes: [], answer: `Which day of ${label} are you planting? The season runs from day 1 to ${seasonDays}.` };
+      return { notes: [], answer: `Which day of ${label} are you planting?` };
     }
     if (tiles !== undefined && (tiles < 1 || !Number.isSafeInteger(tiles) || tiles > 10000)) {
       return { notes: [], answer: 'How many tiles are available for planting?' };
@@ -123,7 +124,7 @@ export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
       tiles === undefined ? 'enough space' : `${tiles} tiles`, 'base-quality crops', 'one planting'].join(', ');
     if (!ranked.length) {
       const text = budget === 0 ? 'With 0g, you’ll need seeds you already own.' : `The planner found no ${label.toLowerCase()} crop that fits this budget and can be harvested by day ${seasonDays}.`;
-      return { notes: [{ id: season, title: `${label} crops`, text }], answer: `${text}\nPlan: ${assumptions}.` };
+      return { notes: [{ id: season, title: `${label} crops`, url: reference, text }], answer: `${text}\nPlan: ${assumptions}.` };
     }
     const lines = ranked.map(({ crop, plan }, index) =>
       `${index + 1}. ${crop.name}: ${plan.quantity} at ${crop.seedPrice}g each, ${formatGold.format(plan.cost ?? 0)}g for seeds. First harvest day ${plan.first}. Estimated profit after seed costs: ${formatGold.format(plan.value ?? 0)}g.`,
@@ -132,5 +133,5 @@ export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
   }
 
   const crops = cropFacts.length ? cropFacts : recommendedCrops(season, { day: day ?? 1, budget: budget ?? 500, tiles: tiles ?? 24 }).map(cropNote);
-  return { notes: crops.length ? crops : [{ id: season, title: `${label} crops`, text: `${label} has ${seasonDays} days. Availability and harvest timing depend on the crop and planting day.` }] };
+  return { notes: crops.length ? crops : [{ id: season, title: `${label} crops`, url: reference, text: `${label} has ${seasonDays} days. Availability and harvest timing depend on the crop and planting day.` }] };
 }

@@ -4,6 +4,8 @@ import type { CropSeason, CropSeed } from './crop-catalog';
 import { seasonIn } from './crops';
 import { fish, guides, villagers } from './wiki-data';
 import type { FishFacts, FishingSpot, GiftFacts } from './wiki-data';
+import { wikiOrigin, wikiPage } from './wiki-reply';
+import type { WikiNote } from './wiki-reply';
 
 const maxNotes = 3;
 const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|hates?|favou?rites?)\b/i;
@@ -19,7 +21,7 @@ const defaultMapAnswer = `I’d start with **Standard Farm**. It gives you the m
 - **Meadowlands Farm** starts you with a coop and two chickens in version 1.6.`;
 
 type Guide = (typeof guides)[keyof typeof guides];
-type Note = { id: WikiReference; title: string; text: string };
+type Note = WikiNote & { id: WikiReference };
 type Match = { notes: Note[]; answer?: string };
 
 export type WikiReference = keyof typeof villagers | keyof typeof fish | keyof typeof guides | `crop-${string}`;
@@ -58,14 +60,19 @@ function giftNote([id, gift]: typeof villagerIndex[number]): Note {
   const liked = gift.liked ? ` Liked: ${gift.liked.join(', ')}.` : '';
   const hated = gift.hated ? ` Hated: ${gift.hated.join(', ')}.` : '';
   const tip = gift.tip ? ` ${gift.tip}` : '';
-  return { id, title: name, text: `Birthday: ${birthday}. Some loved gifts: ${loved.join(', ')}.${liked}${hated}${tip}` };
+  return { id, title: name, url: wikiPage(name), text: `Birthday: ${birthday}. Some loved gifts: ${loved.join(', ')}.${liked}${hated}${tip}` };
 }
 
 function fishNote([id, species]: typeof fishIndex[number], spots: readonly FishingSpot[] = species.spots): Note {
   const conditions = spots.map(({ location, seasons, condition }) =>
     `${location} (${seasons?.join(', ') ?? 'all seasons'}).${condition ? ` ${condition}` : ''}`,
   );
-  return { id, title: species.name, text: `Standard catch: ${conditions.join(' ')} Time: ${species.hours}. Weather: ${species.weather}.` };
+  return { id, title: species.name, url: wikiPage(species.name), text: `Standard catch: ${conditions.join(' ')} Time: ${species.hours}. Weather: ${species.weather}.` };
+}
+
+function guideNote(id: keyof typeof guides): Note {
+  const { title, page, text } = guides[id];
+  return { id, title, text, url: `${wikiOrigin}/${page}` };
 }
 
 function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) {
@@ -161,15 +168,14 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
   }
 
   if (asksAboutFarmMaps(query) || (!explicitFish.length && !explicitVillagers.length && asksAboutFarmMaps(earlier))) {
-    const { title, text } = guides['farm-maps'];
     const answer = questions.length === 1 && defaultMapRequest.test(query) ? defaultMapAnswer : undefined;
-    return { notes: [{ id: 'farm-maps', title, text }], answer };
+    return { notes: [guideNote('farm-maps')], answer };
   }
 
   const wantsFishing = fishTopic.test(latest) || /\b(?:where|when)\b/i.test(latest) || explicitFish.some(([, species]) => query === searchText(species.name));
   const namedFish = explicitFish.length ? explicitFish : namedSpecies(earlier);
   const wantsTrainingRod = includesPhrase(query, 'training rod');
-  const trainingRod: Note = { id: 'training-rod', title: guides['training-rod'].title, text: guides['training-rod'].text };
+  const trainingRod = guideNote('training-rod');
   if (wantsTrainingRod && !namedFish.length) {
     const answer = !isCompoundQuestion(latest) && /\b(?:cost|price)\b/i.test(latest) ? 'Willy sells the Training Rod for 25g.' : undefined;
     return { notes: [trainingRod], answer };
@@ -207,8 +213,8 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
   }
 
   const tokens = new Set(query.split(' '));
-  const notes = guideIndex.map(([id, { title, terms, text }]) => ({
-    id, title, text, score: terms.split(' ').filter((term) => tokens.has(term)).length,
-  })).filter(({ score }) => score >= 2).sort((a, b) => b.score - a.score).slice(0, maxNotes);
+  const notes = guideIndex.map(([id, { terms }]) => ({
+    id, score: terms.split(' ').filter((term) => tokens.has(term)).length,
+  })).filter(({ score }) => score >= 2).sort((a, b) => b.score - a.score).slice(0, maxNotes).map(({ id }) => guideNote(id));
   return notes.length ? { notes } : undefined;
 }

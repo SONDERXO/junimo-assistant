@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import MiniSearch from 'minisearch';
 import type { ChatMessage } from './chat-message';
 import { searchText } from './wiki-notes';
+import { wikiPage } from './wiki-reply';
+import type { WikiNote } from './wiki-reply';
 
 type ArticlePassage = { id: number; title: string; heading: string; text: string };
 type WikiArchive = { articles: Map<string, ArticlePassage[]>; index?: MiniSearch<ArticlePassage> };
@@ -11,7 +13,7 @@ type WikiArchive = { articles: Map<string, ArticlePassage[]>; index?: MiniSearch
 const indexPath = join(process.env.LOCALAPPDATA ?? homedir(), 'JunimoAssistant', 'wiki-index.json');
 const stopWords = new Set('a about an and are as at be can could did do does for from get have how i in is it me my of on or should so stardew tell that the their them there this to valley was were what when where which who why will with would you your'.split(' '));
 const genericTitles = new Set(['stardew valley', 'spring', 'summer', 'fall', 'winter', 'fish', 'fishing', 'crops', 'seeds']);
-const followUp = /^(?:and\b|what about\b|how about\b|(?:can|where|when|does)\b.*\b(?:it|they|them)\b)/i;
+const followUp = /^(?:and\b|what about\b|how about\b|(?:can|where|when|does|is)\b.*\b(?:it|they|them|he|she|his|her)\b)/i;
 let archiveIndex: Promise<WikiArchive | undefined> | undefined;
 
 async function loadArchive(): Promise<WikiArchive | undefined> {
@@ -66,7 +68,7 @@ export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated:
   const named = namedArticles(archive.articles, `${latest} ${previous}`, specific);
   const permitsSpoilers = /\b(?:spoilers?|story|cutscenes?|heart events?|ending)\b/i.test(latest);
   const relevantSection = (heading: string) => {
-    if (!permitsSpoilers && /\b(?:spoilers?|cutscenes?|heart events?|ending|dialogue)\b/i.test(heading)) return false;
+    if (!permitsSpoilers && /\b(?:spoilers?|cutscenes?|heart events?|ending|dialogue|quotes)\b/i.test(heading)) return false;
     return !/^history$/i.test(heading) || /\b(?:history|version|patch|update)\b/i.test(latest);
   };
 
@@ -98,13 +100,13 @@ export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated:
   }
 
   const sections = new Set<string>();
-  const notes = [];
+  const notes: WikiNote[] = [];
   for (const result of candidates) {
     if (!relevantSection(result.heading)) continue;
     const section = `${result.title} / ${result.heading}`;
     if (sections.has(section)) continue;
     sections.add(section);
-    notes.push({ id: `archive-${result.id}`, title: section, text: result.text });
+    notes.push({ id: `archive-${result.id}`, title: section, url: wikiPage(result.title), text: result.text });
     if (notes.length === 3) break;
   }
   return notes;
