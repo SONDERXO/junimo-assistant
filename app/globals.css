@@ -344,6 +344,7 @@ input::placeholder { color: var(--muted); }
   flex: 0 0 auto;
   width: clamp(44px, 4.65dvh, 50px);
   aspect-ratio: 1;
+  margin-inline-end: -4px;
   padding: 3px;
   border: 0;
   border-radius: 50%;
