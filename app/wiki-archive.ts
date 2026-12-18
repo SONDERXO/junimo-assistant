@@ -92,7 +92,7 @@ export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated:
     }
   } else if (allowRelated && searchText(latest).split(' ').some((term) => term && !stopWords.has(term))) {
     const index = archive.index ??= buildSearch([...archive.articles.values()].flat());
-    candidates = index.search(latest.slice(0, 300), { boost: { title: 4, heading: 2, text: 1 } }).map(
+    candidates = index.search(latest.slice(0, 300), { combineWith: 'AND', boost: { title: 4, heading: 2, text: 1 } }).map(
       ({ id, title, heading, text }) => ({ id: Number(id), title, heading, text }),
     );
   }

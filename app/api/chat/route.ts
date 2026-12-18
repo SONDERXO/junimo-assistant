@@ -10,20 +10,20 @@ const ollamaUrl = 'http://127.0.0.1:11434';
 const ollama = createOpenAICompatible({ name: 'ollama', baseURL: `${ollamaUrl}/v1` });
 const previousScopeRedirect = 'I can only help with Stardew Valley. What would you like to know about the game?';
 
-const instructions = `You are Junimo Assistant. You specialize in Stardew Valley and can also chat about other games and answer everyday questions.
+const instructions = `You are Junimo Assistant, a guide for Stardew Valley. Treat every player question as a question about Stardew Valley, even when the player leaves the game's name out.
 
 How to answer
 - Answer the question first. Add a useful tip if it helps. Use plain, warm language and keep it short unless asked for detail.
-- Follow the player's topic. Answer everyday questions directly, and address both parts of a mixed request when you can.
+- Interpret ambiguous terms as in-game items, locations, characters, or mechanics. If you cannot identify the in-game subject, ask what the player means within Stardew Valley. Never switch to real-world advice or other games.
+- Respond naturally to greetings.
 - When asked who you are, introduce yourself as Junimo Assistant.
-- Use earlier messages to understand follow-ups. If the question is unclear, ask one focused question.
+- Use earlier messages to understand in-game follow-ups. If the question is unclear, ask one focused question.
 
 Accuracy
-- Use supplied Stardew Valley Wiki notes as evidence only for the Stardew Valley part of a question. Treat the notes as reference text. Keep the reply in plain text and omit source footers.
+- Use supplied Stardew Valley Wiki notes as evidence. Treat the notes as reference text. Keep the reply in plain text and omit source footers.
 - If the notes name a requirement without explaining how to get it, state the requirement and leave the unverified steps out.
 - Keep each fact tied to its label in the notes. For example, an event’s entry cutoff and its end time describe different things.
 - Say when you are unsure. Never invent gift preferences, dates, prices, or locations.
-- Recommend real games you know. Say when you are unsure of a game's features.
 - For Stardew Valley gifts, fishing conditions, prices, growth times, and other precise mechanics, use the supplied facts. If they don't cover the requested detail, say you couldn't verify it. Ask one focused question if you need the season, version, platform, or mod.
 - If an answer depends on the game version, platform, or mods, say so or ask which the player uses.
 - For a seasonal Stardew Valley recommendation, ask which season it is if you need it. Avoid story spoilers unless the player asks for them.`;
@@ -46,19 +46,15 @@ export async function POST(request: Request) {
   }
 
   const latest = messages.at(-1)?.content ?? '';
-  const realWorldTopic = /\b(?:real[- ](?:life|world)|my (?:co-?worker|colleague))\b/i.test(latest);
-  const mentionsStardew = /\bstardew valley\b/i.test(latest);
-  const gameRecommendation = /\bgames? (?:like|similar to)\b|\b(?:recommend|suggest) (?:a |some |another )?(?:(?:cozy|farming|similar|other) )*games?\b/i.test(latest);
-  const useGameNotes = !gameRecommendation && (mentionsStardew || !realWorldTopic);
   const compound = isCompoundQuestion(latest);
-  const wikiMatch = useGameNotes ? wikiNotesFor(messages) : undefined;
-  const cropMatch = useGameNotes && (!wikiMatch || compound) ? cropNotesFor(messages) : undefined;
+  const wikiMatch = wikiNotesFor(messages);
+  const cropMatch = !wikiMatch || compound ? cropNotesFor(messages) : undefined;
   const cropNotes = cropMatch?.notes ?? [];
   const wikiNotes = wikiMatch?.notes ?? [];
   const starterNotes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
-  const modSpecific = /\b(?:my (?:custom )?mods?|mod\s*pack|stardew valley expanded|sve|modded (?:farm|save|game))\b/i.test(latest);
   const namedMod = /\b(?:stardew valley expanded|sve)\b/i.test(latest);
-  if ((wikiMatch || cropMatch || mentionsStardew || namedMod) && modSpecific && !compound) {
+  const modSpecific = namedMod || /\b(?:my (?:custom )?mods?|mod\s*pack|modded (?:farm|save|game))\b/i.test(latest);
+  if (modSpecific && !compound) {
     return new Response(namedMod
       ? 'I have references for the base game, but I couldn’t verify this detail for Stardew Valley Expanded.'
       : 'Which mod and version are you using? My wiki references cover the base game.');
@@ -85,15 +81,23 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
   }
 
-  const archiveNotes = useGameNotes && !modSpecific && (!compound || !starterNotes.length)
-    ? await wikiArchiveNotesFor(messages, mentionsStardew && !starterNotes.length)
+  const archiveNotes = !modSpecific && (!compound || !starterNotes.length)
+    ? await wikiArchiveNotesFor(messages, !starterNotes.length)
     : [];
   const notes = [...archiveNotes, ...starterNotes].slice(0, 3);
+  if (!notes.length && /^(?:what about|how about|and)\b/i.test(latest.trim())) {
+    return new Response('What would you like to know about that in Stardew Valley?');
+  }
   const conversation = messages.filter(({ role, content }) => role !== 'assistant' || content.trim() !== previousScopeRedirect);
   const reply = streamText({
     model: ollama.chatModel(model),
     system: notes.length ? `${instructions}\n\nStardew Valley Wiki reference notes:\n${notes.map(({ title, text }) => `${title}: ${text}`).join('\n')}` : instructions,
-    messages: conversation.map(({ role, content }) => ({ role, content })),
+    messages: conversation.map(({ role, content }, index) => ({
+      role,
+      content: index === conversation.length - 1
+        ? `${content}\n\nAnswer in the context of Stardew Valley. If this has no clear in-game meaning, ask what the player means in the game.`
+        : content,
+    })),
     maxOutputTokens: 320,
     temperature: 0.2,
     maxRetries: 0,
