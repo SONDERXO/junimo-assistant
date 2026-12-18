@@ -11,6 +11,7 @@ const maxNotes = 3;
 const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|hates?|favou?rites?)\b/i;
 const fishTopic = /\b(?:fish|fishing|fishes|catch|hook)\b/i;
 const followUp = /^(?:and\b|what about\b|how about\b|does (?:he|she|they)\b|(?:where|when) (?:in|during)\b|(?:where|when|can)\b.*\b(?:it|them)\b)|^(?:spring|summer|fall|autumn|winter)\W*$/i;
+const friendshipChoice = /^(?:(?:hi|hey|hello)(?: junimo(?: assistant)?)? )?(?:(?:who(?: is)?|which (?:npc|villager|character) is) (?:the )?best(?: (?:npc|villager|character))? to befriend|(?:who|which (?:npc|villager|character)) should i befriend|(?:the )?best (?:npc|villager|character) to befriend)(?: first)?(?: (?:early game|in (?:the )?early game))?(?: for (fishing|tea(?: saplings)?))?(?: in stardew(?: valley)?)?$/;
 const farmMapNames = /\b(?:farm (?:maps?|types?)|types? of farms?|(?:standard|riverland|forest|hill ?top|wilderness|four corners|beach|meadowlands) farm)\b/;
 const mapChoice = /\b(?:recommend\w*|best|choose|pick|select|list|options)\b/;
 const defaultMapRequest = /^(?:(?:(?:can|could|would) you )?recommend(?: me)? (?:a|the best) (?:farm )?map|(?:what|which) (?:farm )?map (?:should i (?:choose|pick)|do you recommend)|(?:what is )?(?:the )?best (?:farm )?map|(?:farm )?map recommendation)(?: (?:for me|in stardew valley))?$/;
@@ -73,6 +74,22 @@ function fishNote([id, species]: typeof fishIndex[number], spots: readonly Fishi
 function guideNote(id: keyof typeof guides): Note {
   const { title, page, text } = guides[id];
   return { id, title, text, url: `${wikiOrigin}/${page}` };
+}
+
+function friendshipRecommendation(query: string, earlier: string): Match | undefined {
+  const pick = friendshipChoice.exec(query) ?? (friendshipChoice.test(earlier)
+    ? /^(?:and|what about|how about) (?:for )?(fishing|tea(?: saplings)?)$/.exec(query)
+    : null);
+  if (!pick) return undefined;
+
+  const linus = guideNote('linus-friendship');
+  const caroline = guideNote('caroline-friendship');
+  if (pick[1]?.startsWith('tea')) return { notes: [caroline], answer: `Befriend **Caroline**. ${caroline.text}` };
+  if (pick[1] === 'fishing') return { notes: [linus], answer: `For fishing, I’d start with **Linus**. ${linus.text}` };
+  return {
+    notes: [linus, caroline],
+    answer: `I’d start with **Linus**. ${linus.text}\n\nIf you’d rather grow tea, pick **Caroline**. ${caroline.text}`,
+  };
 }
 
 function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) {
@@ -141,6 +158,8 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
     return asksAboutFarmMaps(text) || namedSpecies(text).length > 0 || villagerIndex.some(([, gift]) => includesPhrase(text, gift.name));
   }) ?? '';
   const earlier = inThread ? searchText(previous) : '';
+  const friendship = friendshipRecommendation(query, earlier);
+  if (friendship) return friendship;
   const explicitVillagers = villagerIndex.filter(([, gift]) => includesPhrase(query, gift.name));
   const explicitFish = namedSpecies(query);
   const season = seasonIn(latest) ?? (inThread ? recent.slice(0, recent.indexOf(previous) + 1).map(seasonIn).find(Boolean) : undefined);

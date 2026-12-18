@@ -20,7 +20,7 @@ export const villagers = {
   harvey: { name: 'Harvey', birthday: 'Winter 14', loved: ['Coffee', 'Pickles', 'Super Meal', 'Truffle Oil', 'Wine'] },
   krobus: { name: 'Krobus', birthday: 'Winter 1', loved: ['Diamond', 'Iridium Bar', 'Pumpkin', 'Void Egg', 'Void Mayonnaise', 'Wild Horseradish'] },
   leah: { name: 'Leah', birthday: 'Winter 23', loved: ['Salad', 'Goat Cheese', 'Wine', 'Truffle', 'Vegetable Medley'], tip: 'You can buy Salad at the Stardrop Saloon.' },
-  linus: { name: 'Linus', birthday: 'Winter 3', loved: ['Blueberry Tart', 'Cactus Fruit', 'Coconut', 'Dish O’ The Sea', 'Yam'] },
+  linus: { name: 'Linus', birthday: 'Winter 3', loved: ['Blueberry Tart', 'Cactus Fruit', 'Coconut', 'Dish O’ The Sea', 'Yam'], liked: ['Daffodil'] },
   maru: { name: 'Maru', birthday: 'Summer 10', loved: ['Battery Pack', 'Cauliflower', 'Cheese Cauliflower', 'Diamond', 'Gold Bar', 'Iridium Bar', 'Pepper Poppers', 'Rhubarb Pie', 'Strawberry'] },
   penny: { name: 'Penny', birthday: 'Fall 2', loved: ['Diamond', 'Emerald', 'Melon', 'Poppy'], hated: ['Rabbit’s Foot'] },
   robin: { name: 'Robin', birthday: 'Fall 21', loved: ['Goat Cheese', 'Peach', 'Spaghetti'], liked: ['Hardwood'] },
@@ -84,6 +84,14 @@ export const fish = {
 } satisfies Record<string, FishFacts>;
 
 export const guides = {
+  'linus-friendship': {
+    title: 'Linus', page: 'Linus', terms: 'linus hearts sashimi wild bait',
+    text: 'Linus mails you the Sashimi recipe at three hearts. His four-heart event teaches you to craft Wild Bait. He likes Daffodils.',
+  },
+  'caroline-friendship': {
+    title: 'Caroline', page: 'Caroline', terms: 'caroline hearts tea sapling',
+    text: 'Caroline mails you the Tea Sapling recipe after you see her two-heart event. She likes Daffodils.',
+  },
   friendship: {
     title: 'Friendship and gifts', page: 'Friendship#Gifts', terms: 'friendship gifts gifting villagers hearts birthday weekly limit',
     text: 'Most villagers accept one gift per day and two per week. The gifting week starts on Sunday. A birthday allows an extra gift after the weekly limit. Check the Social tab for the villager’s Gift Log.',
