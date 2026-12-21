@@ -17,7 +17,7 @@ const followUp = /^(?:and\b|what about\b|how about\b|(?:can|where|when|does|is)\
 let archiveIndex: Promise<WikiArchive | undefined> | undefined;
 
 function singular(word: string) {
-  return word.length < 5 ? word : word.replace(/ies$/, 'y').replace(/([^isu])s$/, '$1');
+  return word.length < 4 ? word : word.replace(/ies$/, 'y').replace(/([^isu])s$/, '$1');
 }
 
 async function loadArchive(): Promise<WikiArchive | undefined> {
@@ -59,7 +59,17 @@ function namedArticles(articles: WikiArchive['articles'], question: string, allo
   return titles.filter((title, index) => !titles.slice(0, index).some((longer) => ` ${longer} `.includes(` ${title} `))).slice(0, 3);
 }
 
-export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated: boolean) {
+// Give the model real article names to consider when a player's term isn't indexed.
+export async function relatedTitles(subjects: string) {
+  const archive = await archiveIndex;
+  if (!archive) return undefined;
+  const words = subjects.split(' ');
+  return [...archive.articles.keys()].filter((title) => title.split(' ').some((part) =>
+    part.length >= 3 && words.some((word) => word.startsWith(part) || word.endsWith(part)),
+  )).slice(0, 12);
+}
+
+export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated: boolean, subjects?: string, suggestedTitle?: string) {
   const archive = await (archiveIndex ??= loadArchive());
   if (!archive) {
     archiveIndex = undefined;
@@ -70,7 +80,17 @@ export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated:
   const latest = questions.at(-1)?.content.trim() ?? '';
   const previous = followUp.test(latest) ? questions.at(-2)?.content ?? '' : '';
   const specific = allowRelated || /\b(?:catch|craft|unlock|defeat)\b/i.test(latest);
-  const named = namedArticles(archive.articles, `${latest} ${previous}`, specific);
+  const query = searchText((subjects || latest).slice(0, 300));
+  let named = namedArticles(archive.articles, `${latest} ${previous}`, specific);
+  // A suggested search term is never evidence. Only use an actual article with that title.
+  if (suggestedTitle) {
+    const key = searchText(suggestedTitle).replaceAll(' ', '');
+    const title = [...archive.articles.keys()].find((article) => article.replaceAll(' ', '') === key);
+    if (!title) return [];
+    named = [title];
+  } else if (subjects && !named.length && archive.articles.has(query)) {
+    named.push(query);
+  }
   const permitsSpoilers = /\b(?:spoilers?|story|cutscenes?|heart events?|ending)\b/i.test(latest);
   const asksAboutVersion = /\b(?:history|version|patch|update)\b/i.test(latest);
   const relevantSection = ({ title, heading }: Pick<ArticlePassage, 'title' | 'heading'>) => {
@@ -91,7 +111,7 @@ export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated:
       }
     }
     const titleTerms = new Set(named.flatMap((title) => title.split(' ').map(singular)));
-    const detail = searchText(latest.slice(0, 300)).split(' ').filter((word) =>
+    const detail = query.split(' ').filter((word) =>
       !stopWords.has(word) && !titleTerms.has(singular(word)),
     ).join(' ');
     if (detail && candidates.length < 3) {
@@ -102,7 +122,6 @@ export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated:
     // An article introduction can span multiple imported passages.
     candidates.push(...articles.flatMap(([first, ...rest]) => rest.filter(({ heading }) => heading === first.heading).slice(0, 2)));
   } else if (allowRelated) {
-    const query = searchText(latest.slice(0, 300));
     const terms = new Set(query.split(' ').filter((term) => term && !stopWords.has(term)).map(singular));
     if (terms.size) {
       const index = archive.index ??= buildSearch([...archive.articles.values()].flat());
