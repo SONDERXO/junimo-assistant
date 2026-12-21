@@ -122,7 +122,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
           return (
             <article className={styles.card} key={name} data-today={today}>
               <div className={styles.heading}>
-                <img className={styles.portrait} data-season={person.season} src={`/gifts/${name}.webp`}
+                <img src={`/gifts/${name}.webp`}
                   width="64" height="64" loading="lazy" alt="" />
                 <div>
                   <h2>{name}</h2>

@@ -81,9 +81,6 @@ main.guide {
   width: 62px;
   height: 62px;
   flex: none;
-  background: #d6eef5;
-  border: 1px solid #326c8226;
-  border-radius: 16px;
 }
 .sprite img { image-rendering: pixelated; }
 .card .star { min-width: 42px; font-size: 1.6rem; color: var(--deep); }

@@ -153,10 +153,7 @@ main.planner {
   flex: none;
   width: 62px;
   height: 62px;
-  border-radius: 16px;
-  background: var(--tint);
   color: var(--planner-accent);
-  border: 1px solid #68482222;
 }
 .card h3 { margin: 0; font-size: 1.35rem; overflow-wrap: anywhere; }
 .remove {
