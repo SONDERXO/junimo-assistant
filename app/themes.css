@@ -109,11 +109,33 @@
   --heart-empty: var(--surface);
 }
 
-[data-junimo="Meadow"] { --sprite: url("/junimo.png"); }
-[data-junimo="Strawberry"] { --sprite: var(--sprite-Strawberry, url("/junimo.png")); }
-[data-junimo="Honey"] { --sprite: var(--sprite-Honey, url("/junimo.png")); }
-[data-junimo="Tangerine"] { --sprite: var(--sprite-Tangerine, url("/junimo.png")); }
-[data-junimo="Sky"] { --sprite: var(--sprite-Sky, url("/junimo.png")); }
-[data-junimo="Lavender"] { --sprite: var(--sprite-Lavender, url("/junimo.png")); }
-[data-junimo="Mint"] { --sprite: var(--sprite-Mint, url("/junimo.png")); }
-[data-junimo="Cherry"] { --sprite: var(--sprite-Cherry, url("/junimo.png")); }
+:root, [data-palette] {
+  --sprite-Meadow: url("/junimo.png");
+  --sprite-Strawberry: var(--day-Strawberry, none);
+  --sprite-Honey: var(--day-Honey, none);
+  --sprite-Tangerine: var(--day-Tangerine, none);
+  --sprite-Sky: var(--day-Sky, none);
+  --sprite-Lavender: var(--day-Lavender, none);
+  --sprite-Mint: var(--day-Mint, none);
+  --sprite-Cherry: var(--day-Cherry, none);
+}
+
+[data-palette="Midnight"] {
+  --sprite-Meadow: var(--night-Meadow, none);
+  --sprite-Strawberry: var(--night-Strawberry, none);
+  --sprite-Honey: var(--night-Honey, none);
+  --sprite-Tangerine: var(--night-Tangerine, none);
+  --sprite-Sky: var(--night-Sky, none);
+  --sprite-Lavender: var(--night-Lavender, none);
+  --sprite-Mint: var(--night-Mint, none);
+  --sprite-Cherry: var(--night-Cherry, none);
+}
+
+[data-junimo="Meadow"] { --sprite: var(--sprite-Meadow); }
+[data-junimo="Strawberry"] { --sprite: var(--sprite-Strawberry); }
+[data-junimo="Honey"] { --sprite: var(--sprite-Honey); }
+[data-junimo="Tangerine"] { --sprite: var(--sprite-Tangerine); }
+[data-junimo="Sky"] { --sprite: var(--sprite-Sky); }
+[data-junimo="Lavender"] { --sprite: var(--sprite-Lavender); }
+[data-junimo="Mint"] { --sprite: var(--sprite-Mint); }
+[data-junimo="Cherry"] { --sprite: var(--sprite-Cherry); }

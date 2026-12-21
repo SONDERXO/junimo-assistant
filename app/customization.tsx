@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { colors, loadSprites } from './junimo-colors';
 import styles from './customization.module.css';
 
@@ -21,7 +21,7 @@ function apply({ palette, color }: Appearance) {
 
 export function useAppearance() {
   const [saved, setSaved] = useState(defaults);
-  useEffect(loadSprites, []);
+  useLayoutEffect(loadSprites, []);
   useLayoutEffect(() => {
     try {
       const value = JSON.parse(localStorage.getItem(key) ?? 'null');
@@ -76,7 +76,7 @@ export function Customization({ saved, save, onBack }: ReturnType<typeof useAppe
     <main className={`planner-view ${styles.page}`} aria-labelledby="custom-title">
       <header className="history-header">
         <h1 id="custom-title"><PaletteIcon />Customization</h1>
-        <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
+        <div className="actions"><button type="button" onClick={onBack}>Back<span>to chat</span></button></div>
       </header>
       <div className={styles.layout}>
         <div className={styles.controls}>

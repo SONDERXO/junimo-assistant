@@ -1,7 +1,9 @@
 main.page {
   --content-width: 960px;
   container-type: inline-size;
-  padding-block: max(56px, 6vh) 32px;
+  min-height: 100dvh;
+  align-content: center;
+  padding-block: 16px;
 }
 .page header h1 { display: flex; align-items: center; gap: 12px; font-weight: 600; text-shadow: none; }
 .page h1 svg { width: 1.1em; height: 1.1em; }
@@ -78,24 +80,98 @@ main.page {
 .footer { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
 .footer > button { min-height: 44px; border: 0; background: transparent; text-decoration: underline; }
 .footer span { margin-left: auto; }
+
+/* Reserve room for the footer even when the save status changes. */
+@media (max-height: 820px), (max-width: 1060px) {
+  main.page { padding-block: 12px; }
+  .page header { margin-bottom: 10px; }
+  .controls, .preview { padding: 14px; }
+  .controls button { padding: 6px 2px; gap: 3px; }
+  .palettes { margin-bottom: 12px; }
+  .palettes span { height: 24px; }
+  .colors span { width: 42px; }
+  .page h2 { margin-bottom: 6px; font-size: 1.15rem; }
+  .footer, .tip { margin-top: 8px; }
+}
+@media (max-width: 820px) {
+  .page header { padding-left: 44px; }
+}
 @container (max-width: 900px) {
-  .colors button { font-size: .88rem; }
+  .colors button { font-size: .86rem; }
 }
-@container (max-width: 800px) {
-  .layout { grid-template-columns: 1fr; gap: 14px; }
-  .sample { display: grid; grid-template-columns: auto 1fr; padding: 0 12px 12px; }
-  .sample div, .sample p { grid-column: 1 / -1; width: auto; }
-  .sample div { margin-inline: -12px; }
-  .sample span { grid-row: span 2; margin: 0; }
-  .sample b { justify-self: start; }
-  .sample strong { font-size: 1.1rem; }
+@container (max-width: 740px) {
+  .layout { grid-template-columns: 1fr; gap: 10px; }
+  .page header { flex-wrap: nowrap; align-items: center; gap: 4px; }
+  .page header h1 { font-size: clamp(1.1rem, 5cqi, 1.7rem); gap: 5px; }
+  .sample { display: grid; grid-template-columns: auto 1fr; padding: 0 10px 10px; gap: 6px; }
+  .sample div, .sample p { grid-column: 1 / -1; width: auto; padding: 5px 10px; }
+  .sample div { margin-inline: -10px; }
+  .sample span { grid-row: span 2; margin: 0; width: 51px; }
+  .sample b { justify-self: start; padding: 3px 10px; }
+  .sample strong { font-size: 1rem; }
   .footer { justify-content: space-between; gap: 4px; }
-  .footer span { order: 1; width: 100%; text-align: end; }
+  .footer span { order: 1; width: 100%; text-align: end; font-size: .84rem; }
 }
-@container (max-width: 455px) {
-  .colors { grid-template-columns: repeat(2, 1fr); }
-  .colors, .palettes { gap: 4px; }
-  .controls button { font-size: .85rem; padding-inline: 1px; }
-  .colors span { width: 38px; }
-  .page header h1 { font-size: 1.75rem; }
+@container (max-width: 460px) {
+  .page header button span { display: none; }
+  .colors, .palettes { gap: 6px; }
+  .controls button { font-size: .82rem; padding-inline: 1px; }
+  .colors button { font-size: clamp(.66rem, 3.1cqi, .84rem); }
+  .colors span { width: 34px; }
+  .tip { font-size: .86rem; }
+  .footer > button { font-size: .86rem; padding: 0; }
+}
+@media (max-height: 665px), (max-width: 1060px) and (max-height: 815px) {
+  .controls, .preview { padding: 10px; }
+  .controls button { padding-block: 3px; gap: 1px; }
+  .page h2 { font-size: 1rem; }
+  .palettes span { height: 16px; }
+  .colors span { width: 34px; }
+  .sample div, .sample p { display: none; }
+  .sample { padding: 10px; justify-content: center; }
+  .sample span { margin-top: 0; }
+}
+@media (max-height: 820px) {
+  @container (max-width: 740px) {
+    .sample div, .sample p { display: none; }
+    .sample { padding: 8px; }
+  }
+}
+@media (max-height: 665px) {
+  main.page { padding-block: 4px; }
+  @container (max-width: 740px) {
+    .layout { gap: 6px; }
+    .preview h2 { position: absolute; clip-path: inset(50%); }
+    .controls, .preview { padding: 7px; }
+    .sample { padding: 4px 10px; gap: 2px 8px; }
+    .footer { margin-top: 4px; }
+    .tip { margin-top: 3px; font-size: .8rem; }
+    .palettes { margin-bottom: 6px; }
+  }
+}
+@media (max-height: 590px) and (min-width: 560px), (max-height: 540px) {
+  .layout { grid-template-columns: 2fr 1fr; gap: 8px; }
+  .page header { margin-bottom: 4px; }
+  .page header h1 { font-size: 1.15rem; }
+  .sample { display: flex; text-align: center; padding: 4px; }
+  .controls, .preview { padding: 6px; }
+  .palettes, .colors { gap: 5px; }
+  .controls button { font-size: .73rem; line-height: 1.15; padding: 2px 0; }
+  .colors span { width: 26px; }
+  .palettes span { height: 10px; }
+  .page h2 { font-size: .87rem; margin-bottom: 2px; }
+  .palettes { margin-bottom: 3px; }
+  .tip, .footer { margin-top: 3px; font-size: .8rem; }
+  .footer span { order: 0; width: auto; }
+}
+@media (max-width: 559px) and (max-height: 540px) {
+  .layout { grid-template-columns: 1fr; }
+  .sample { display: grid; }
+  .sample span { width: 40px; }
+  .footer span { order: 1; width: 100%; }
+}
+@media (max-height: 360px) {
+  .page header button, .footer button { min-height: 30px; padding-block: 2px; }
+  .page header { margin-bottom: 2px; }
+  .controls h2 { line-height: 1.1; }
 }

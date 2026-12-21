@@ -11,47 +11,52 @@ const shades = {
 };
 export const colors = Object.keys(shades) as (keyof typeof shades)[];
 
-// Body rows start at (10, 10) in the 32px sprite. Dots keep the original
-// pixels. Mapping positions avoids relying on the browser's RGB conversion.
-const body = [
-  '..221.122..',
-  '.2100.0012.',
-  '02110001120',
-  '11221112211',
-  '11111111111',
-  '11111111111',
-  '11.11111.11',
-  '0..11111..0',
-  '.011111110.',
+// Opaque region of junimo.png, starting at (7, 7). Use the variant's
+// highlight for the leaf. Only Meadow uses the original green artwork.
+const sprite = [
+  '.......LA........',
+  '........A........',
+  '.....#######.....',
+  '....#221#122#....',
+  '...#2100#0012#...',
+  '..#02110001120#..',
+  '..#11221112211#..',
+  '.A#11111111111#A.',
+  'A.#11111111111#.A',
+  '..#11e11111e11#..',
+  '..#0pP11111Pp0#..',
+  '...#011111110#...',
+  '....#########....',
+  '...AA.......AA...',
 ];
 
 export function loadSprites() {
-  const image = new Image();
-  image.onload = () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 32;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(image, 0, 0, 32, 32);
-    const pixels = ctx.getImageData(0, 0, 32, 32);
-    const data = pixels.data;
-    for (const color of colors) {
-      if (color === 'Meadow') continue;
-      for (const [y, row] of body.entries()) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 32;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  for (const color of colors) {
+    const [shadow, base, light] = shades[color];
+    for (const mode of ['day', 'night']) {
+      if (mode === 'day' && color === 'Meadow') continue;
+      const dark = mode === 'night';
+      const palette: Record<string, number> = {
+        0: shadow, 1: base, 2: light, p: 0xf8bbd0, P: 0xf48fb1,
+        L: color === 'Meadow' ? 0x8bc34a : light,
+        A: dark ? 0xc1c1c1 : 0, // Arms, feet and stem
+        '#': dark ? 0x858585 : 0,
+        e: 0, // Eyes
+      };
+      for (const [y, row] of sprite.entries()) {
         for (let x = 0; x < row.length; x++) {
           if (row[x] === '.') continue;
-          const i = ((y + 10) * canvas.width + x + 10) * 4;
-          const rgb = shades[color][Number(row[x])];
-          data[i] = rgb >> 16;
-          data[i + 1] = (rgb >> 8) & 255;
-          data[i + 2] = rgb & 255;
+          ctx.fillStyle = '#' + palette[row[x]].toString(16).padStart(6, '0');
+          ctx.fillRect(x + 7, y + 7, 1, 1);
         }
       }
-      ctx.putImageData(pixels, 0, 0);
-      document.documentElement.style.setProperty(`--sprite-${color}`, `url("${canvas.toDataURL()}")`);
+      const name = '--' + mode + '-' + color;
+      document.documentElement.style.setProperty(name, 'url("' + canvas.toDataURL() + '")');
     }
-  };
-  image.src = '/junimo.png';
-  return () => { image.onload = null; };
+  }
 }
