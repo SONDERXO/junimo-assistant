@@ -23,12 +23,11 @@ type CardProps = {
   item: Catch;
   matches: Spot[];
   location: string;
-  caught: boolean;
   favorite: boolean;
-  toggle: (key: 'caught' | 'favorites') => void;
+  onFavorite: () => void;
 };
 
-export function FishCard({ item, matches, location, caught, favorite, toggle }: CardProps) {
+export function FishCard({ item, matches, location, favorite, onFavorite }: CardProps) {
   const { name, group, spots, prices } = item;
   const pot = group === 'Crab pot';
   const spot = matches[0] ?? spots[0];
@@ -45,7 +44,7 @@ export function FishCard({ item, matches, location, caught, favorite, toggle }: 
           <span>{prices[0].toLocaleString('en-US')}g base price</span>
         </div>
         <button type="button" className={styles.star} aria-pressed={favorite} aria-label={`Favorite ${name}`}
-          onClick={() => toggle('favorites')}>{favorite ? '★' : '☆'}</button>
+          onClick={onFavorite}>{favorite ? '★' : '☆'}</button>
       </div>
       <div className={styles.spot}>
         <strong>{selected.join(' · ')}{alternate && ' + more'}</strong>
@@ -53,10 +52,6 @@ export function FishCard({ item, matches, location, caught, favorite, toggle }: 
         <span>{pot ? 'Crab pot · Check tomorrow' : hours(spot)}</span>
       </div>
       <div className={styles.row}>
-        <label>
-          <input type="checkbox" aria-label={`Caught ${name}`} checked={caught} onChange={() => toggle('caught')} />
-          Caught
-        </label>
         {matches.length > 0 && <strong className={styles.available}>Catchable now</strong>}
         {item.level > 0 && <span>Level {item.level}+</span>}
       </div>

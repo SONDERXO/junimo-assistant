@@ -5,8 +5,8 @@ import fish from '../app/fishing-guide/fish.json' with { type: 'json' };
 import { defaults, matchingSpots, readGuide, clock } from '../app/fishing-guide/rules.ts';
 
 const find = name => fish.find(item => item.name === name);
-function can(name, settings, caught = []) {
-  return matchingSpots(find(name), { ...defaults, ...settings, caught }).length > 0;
+function can(name, settings) {
+  return matchingSpots(find(name), { ...defaults, ...settings }).length > 0;
 }
 
 test('all 77 guide entries have an icon, a base price and valid fishing windows', () => {
@@ -45,7 +45,7 @@ test('location, season, and weather must match the same spot', () => {
   assert.ok(can('Walleye', { season: 'Winter', weather: 'Rain', hour: 12 }));
 });
 
-test('special catches respect market dates, quest, level and one-time catches', () => {
+test('special catches respect market dates, quest and level', () => {
   const market = { season: 'Winter', day: 15, hour: 18 };
   assert.ok(can('Blobfish', market));
   assert.ok(!can('Blobfish', { ...market, day: 18 }));
@@ -54,16 +54,16 @@ test('special catches respect market dates, quest, level and one-time catches', 
   const legend = { level: 10, weather: 'Rain' };
   assert.ok(can('Legend', legend));
   assert.ok(!can('Legend', { ...legend, level: 9 }));
-  assert.ok(!can('Legend', legend, ['Legend']));
+  assert.ok(can('Legend', { ...legend, caught: ['Legend'] }));
   assert.ok(!can('Legend II', legend));
-  assert.ok(can('Legend II', { ...legend, quest: true }, ['Legend II']));
+  assert.ok(can('Legend II', { ...legend, quest: true }));
 });
 
 test('saved guide state survives reload and ignores invalid entries', () => {
-  const state = { ...defaults, caught: ['Tuna'], favorites: ['Carp'], day: 22 };
+  const state = { ...defaults, favorites: ['Carp'], day: 22 };
   assert.deepEqual(readGuide(JSON.stringify(state), fish), state);
   assert.deepEqual(readGuide('{', fish), defaults);
-  assert.deepEqual(readGuide(JSON.stringify({ ...state, day: 35, caught: ['Tuna', 'Tuna', 'Unknown'] }), fish),
+  assert.deepEqual(readGuide(JSON.stringify({ ...state, day: 35, favorites: ['Carp', 'Carp', 'Unknown'], caught: ['Tuna'] }), fish),
     { ...state, day: defaults.day });
 });
 

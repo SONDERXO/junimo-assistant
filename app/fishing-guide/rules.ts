@@ -15,7 +15,7 @@ export const times = [...Array.from({ length: 20 }, (_, i) => i + 6), 6 + 10 / 6
 
 export const defaults = {
   season: 'Spring', day: 1, hour: 6, weather: 'Dry', location: 'Anywhere', level: 0, quest: false,
-  caught: [] as string[], favorites: [] as string[],
+  favorites: [] as string[],
 };
 export type Guide = typeof defaults;
 
@@ -27,10 +27,9 @@ export function clock(hour: number) {
 }
 
 export function matchingSpots(item: Catch, state: Guide) {
-  const { season, day, hour, weather, location, level, quest, caught } = state;
+  const { season, day, hour, weather, location, level, quest } = state;
   if (item.group === 'Crab pot' || item.level > level ||
-    (item.group === 'Extended Family' && !quest) ||
-    (item.group === 'Legendary' && caught.includes(item.name))) return [];
+    (item.group === 'Extended Family' && !quest)) return [];
 
   return item.spots.filter(spot =>
     (location === 'Anywhere' || spot.locations.includes(location)) &&
@@ -62,7 +61,6 @@ export function readGuide(raw: string | null, items: Catch[]): Guide {
       weather: saved.weather === 'Rain' ? 'Rain' : 'Dry',
       location: locations(items).includes(saved.location) ? saved.location : defaults.location,
       quest: saved.quest === true,
-      caught: validNames(saved.caught),
       favorites: validNames(saved.favorites),
     };
   } catch {
