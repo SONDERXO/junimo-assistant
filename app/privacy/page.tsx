@@ -1,3 +1,7 @@
+import Link from 'next/link';
+import { maxContextMessages } from '../chat-message';
+import { Icon } from '../icons';
+import { PrivacyJunimo } from './privacy-junimo';
 import styles from './privacy.module.css';
 
 export const metadata = { title: 'Privacy | Junimo Assistant' };
@@ -6,32 +10,51 @@ export default function PrivacyPage() {
   const hosted = process.env.NEXT_PUBLIC_CHAT_PROVIDER === 'groq';
   return (
     <main className={styles.page}>
-      <a href="/">← Junimo Assistant</a>
-      <h1>Privacy</h1>
-      <p>Keep passwords, contact details and other sensitive information out of chat.</p>
+      <header className={styles.header}>
+        <PrivacyJunimo />
+        <h1>Privacy</h1>
+        <Link href="/" className={styles.back}><span aria-hidden="true">←</span> Back to chat</Link>
+      </header>
 
-      <h2>What stays in your browser</h2>
-      <p>This browser saves your chat history, titles, groups, pins, tool preferences and appearance
-        on this device. Anyone using the same browser profile may be able to see them.</p>
+      <div className={styles.paper}>
+        <p className={styles.reminder}>
+          <Icon name="shield" />
+          Keep passwords, contact details and other sensitive information out of chat.
+        </p>
 
-      <h2>When you send a message</h2>
-      <p>The app sends your question and up to 15 earlier messages from this chat to the app server
-        so it can understand follow-ups. Some questions get an answer directly from game records.</p>
-      {hosted ? (
-        <>
-          <p>For AI replies, the server may send recent messages and selected game notes to Groq
-            to draft and check an answer. See <a href="https://console.groq.com/docs/your-data">how Groq handles data</a>.</p>
-          <p>Vercel hosts this site and processes technical details such as your IP address and
-            browser information. Read the <a href="https://vercel.com/legal/privacy-notice">Vercel privacy notice</a>.</p>
-        </>
-      ) : (
-        <p>This version uses Ollama on the app server to draft and check AI replies.</p>
-      )}
+        <section className={styles.storage}>
+          <h2>What stays in your browser</h2>
+          <p>Your browser saves your chats, titles, groups, pins, tool preferences and appearance on
+            this device. Anyone who uses the same browser profile may be able to see them.</p>
+        </section>
 
-      <h2>How to clear your data</h2>
-      <p>Open Chats and delete a conversation to remove it from this browser. To remove all saved
-        chats and reset preferences, clear site data for this site in your browser settings.</p>
-      <p>Clearing browser data cannot undo requests already sent to the server{hosted ? ' or its providers' : ''}.</p>
+        <section className={styles.messages}>
+          <h2>When you send a message</h2>
+          <p>The app sends your question to the server with up to <strong>{maxContextMessages - 1} earlier messages</strong> from
+            this chat for context. Some answers come directly from game records.</p>
+          {hosted ? (
+            <>
+              <p><strong>Groq</strong> may receive messages and game notes to draft and check AI replies.</p>
+              <p><strong>Vercel</strong> hosts the site and processes technical details like your IP address
+                and browser information.</p>
+              <div className={styles.links}>
+                <a href="https://console.groq.com/docs/your-data">Groq data practices</a>
+                <a href="https://vercel.com/legal/privacy-notice">Vercel privacy notice</a>
+              </div>
+            </>
+          ) : (
+            <p>This version uses <strong>Ollama</strong> on the app server to draft and check AI replies.</p>
+          )}
+        </section>
+
+        <section className={styles.clear}>
+          <h2>How to clear your data</h2>
+          <p><strong>One chat</strong> · Open Chats, choose Select, tick the conversation and confirm Delete.</p>
+          <p><strong>All chats and preferences</strong> · Clear site data for Junimo Assistant in your browser settings.</p>
+          <p className={styles.note}>Clearing this browser’s data cannot undo requests already sent to
+            the server{hosted ? ' or its providers' : ''}.</p>
+        </section>
+      </div>
     </main>
   );
 }
