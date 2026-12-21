@@ -114,7 +114,7 @@ function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) 
     if (loved) return `${gift.name} loves ${loved}.`;
     if (liked) return `${gift.name} likes ${liked}.`;
     if (hated) return `${gift.name} hates ${hated}.`;
-    return `I don’t have a verified preference for that gift for ${gift.name}. You can check the gift table in the linked wiki page.`;
+    return `I don’t have a verified preference for that gift for ${gift.name}.`;
   }
 
   if (/\b(?:what|which)\b.*\b(?:loves?|loved gifts)\b|^(?:(?:best|good|loved|birthday) )?gifts for\b/i.test(latest) &&

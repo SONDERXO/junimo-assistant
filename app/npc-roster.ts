@@ -16,7 +16,6 @@ const groups = {
 
 const roster = Object.entries(groups);
 const names = new Map(roster.flatMap(([, characters]) => characters.map((name) => [searchText(name), name] as const)));
-const rosterSource = '[Stardew Valley Wiki roster](https://stardewvalleywiki.com/Villagers)';
 
 export const npcRosterReference = `Stardew Valley 1.6 base-game roster from the Stardew Valley Wiki:\n${roster.map(([group, characters]) => `${group}: ${characters.join(', ')}.`).join('\n')}`;
 
@@ -32,14 +31,13 @@ export function npcRosterAnswer(question: string): string | undefined {
       return group.toLowerCase() === list;
     });
     const lines = selected.map(([group, characters]) => `- **${group}** — ${characters.join(', ')}`);
-    return `**Stardew Valley 1.6**\n\n${lines.join('\n')}\n\n${rosterSource}`;
+    return `**Stardew Valley 1.6**\n\n${lines.join('\n')}`;
   }
 
   const nameCheck = /^is (.+?) (?:a |an )?(?:villager|npc|character)$/.exec(query)?.[1];
   if (!nameCheck) return undefined;
   const name = names.get(nameCheck.replace(/^the /, ''));
-  const answer = name
+  return name
     ? `Yes. **${name}** is a character in Stardew Valley 1.6.`
     : 'I don’t recognize that name in the Stardew Valley 1.6 roster. Could it be spelled differently or come from a mod?';
-  return `${answer}\n\n${rosterSource}`;
 }

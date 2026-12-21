@@ -14,7 +14,7 @@ If you use another local model, set `OLLAMA_MODEL` to its exact name in a local 
 
 The browser sends recent messages to `/api/chat`. When Junimo needs to generate a reply, the Next.js server asks Ollama on the same computer to draft it and check its gameplay claims before sending it back. Chat history, names, pins, and groups are saved in the current browser.
 
-Junimo checks local Stardew Valley Wiki references for gameplay questions. Exact lookups and supported seed budgets use built-in wiki records and the Crop Planner’s calculations. For broader questions, Ollama receives up to three passages or records. Chat links to the wiki pages used and says when it couldn’t verify a detail. To stop an active reply, use the stop button in the composer. Your message stays in the chat so you can retry.
+Junimo checks local Stardew Valley Wiki references for gameplay questions. Exact lookups and supported seed budgets use built-in wiki records and the Crop Planner’s calculations. For broader questions, Junimo searches the imported archive and gives Ollama up to three relevant passages or records to draft and check the reply. If Junimo can’t verify a detail, it says so. To stop an active reply, use the stop button in the composer. Your message stays in the chat so you can retry.
 
 The starter index works offline and covers selected base-game topics. Its facts come from the [Stardew Valley Wiki](https://stardewvalleywiki.com/), which publishes its text under [CC BY-NC-SA 3.0](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights).
 
@@ -28,4 +28,4 @@ py -m venv .wiki-tools
 .\.wiki-tools\Scripts\python.exe scripts/import-wiki.py 'C:\path\to\stardewvalleywiki_en_all_2026-10.zim'
 ```
 
-The importer saves article text under `%LOCALAPPDATA%\JunimoAssistant\wiki-index.json`. Restart the app after refreshing the index. Chat searches this snapshot offline, so archive answers reflect the version you imported. Opening a source link in your browser goes to the live wiki page. The archive and generated index are local data downloads.
+The importer saves searchable text from the snapshot’s English articles, including headings, lists, and tables, under `%LOCALAPPDATA%\JunimoAssistant\wiki-index.json`. Restart the app after refreshing the index. Junimo searches the archive offline, so its coverage reflects the snapshot you imported. The archive and generated index are local data downloads.
