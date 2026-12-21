@@ -1,34 +1,28 @@
 import type { CropSeason } from './crop-catalog';
 
-export type GiftFacts = {
-  name: string;
-  birthday: string;
-  loved: readonly string[];
-  liked?: readonly string[];
-  hated?: readonly string[];
-  tip?: string;
+import directory from './gift-tracker/villagers.json';
+
+const tips: Record<string, string> = {
+  Abigail: 'Amethyst is available in the Mines.',
+  Leah: 'You can buy Salad at the Stardrop Saloon.',
+  Sebastian: 'Look for Frozen Tears in the Mines.',
+  Shane: 'You can buy Pizza at the Stardrop Saloon.',
 };
 
-// Selected gift preferences and birthdays from the linked Stardew Valley Wiki pages.
-export const villagers = {
-  abigail: { name: 'Abigail', birthday: 'Fall 13', loved: ['Amethyst', 'Pumpkin', 'Chocolate Cake', 'Pufferfish', 'Spicy Eel'], tip: 'Amethyst is available in the Mines.' },
-  alex: { name: 'Alex', birthday: 'Summer 13', loved: ['Complete Breakfast', 'Salmon Dinner'], liked: ['Field Snack'] },
-  elliott: { name: 'Elliott', birthday: 'Fall 5', loved: ['Duck Feather', 'Lobster', 'Pomegranate', 'Squid Ink', 'Tom Kha Soup'] },
-  emily: { name: 'Emily', birthday: 'Spring 27', loved: ['Cloth', 'Wool', 'Amethyst', 'Aquamarine', 'Emerald', 'Jade', 'Ruby', 'Topaz'] },
-  evelyn: { name: 'Evelyn', birthday: 'Winter 20', loved: ['Beet', 'Chocolate Cake', 'Diamond', 'Fairy Rose', 'Raisins', 'Stuffing', 'Tulip'] },
-  haley: { name: 'Haley', birthday: 'Spring 14', loved: ['Coconut', 'Fruit Salad', 'Pink Cake', 'Sunflower'], liked: ['Daffodil'], hated: ['Prismatic Shard'] },
-  harvey: { name: 'Harvey', birthday: 'Winter 14', loved: ['Coffee', 'Pickles', 'Super Meal', 'Truffle Oil', 'Wine'] },
-  krobus: { name: 'Krobus', birthday: 'Winter 1', loved: ['Diamond', 'Iridium Bar', 'Pumpkin', 'Void Egg', 'Void Mayonnaise', 'Wild Horseradish'] },
-  leah: { name: 'Leah', birthday: 'Winter 23', loved: ['Salad', 'Goat Cheese', 'Wine', 'Truffle', 'Vegetable Medley'], tip: 'You can buy Salad at the Stardrop Saloon.' },
-  linus: { name: 'Linus', birthday: 'Winter 3', loved: ['Blueberry Tart', 'Cactus Fruit', 'Coconut', 'Dish O’ The Sea', 'Yam'], liked: ['Daffodil'] },
-  maru: { name: 'Maru', birthday: 'Summer 10', loved: ['Battery Pack', 'Cauliflower', 'Cheese Cauliflower', 'Diamond', 'Gold Bar', 'Iridium Bar', 'Pepper Poppers', 'Rhubarb Pie', 'Strawberry'] },
-  penny: { name: 'Penny', birthday: 'Fall 2', loved: ['Diamond', 'Emerald', 'Melon', 'Poppy'], hated: ['Rabbit’s Foot'] },
-  robin: { name: 'Robin', birthday: 'Fall 21', loved: ['Goat Cheese', 'Peach', 'Spaghetti'], liked: ['Hardwood'] },
-  sam: { name: 'Sam', birthday: 'Summer 17', loved: ['Cactus Fruit', 'Maple Bar', 'Pizza', 'Tigerseye'], liked: ['Joja Cola'] },
-  sebastian: { name: 'Sebastian', birthday: 'Winter 10', loved: ['Frozen Tear', 'Obsidian', 'Pumpkin Soup', 'Sashimi', 'Void Egg'], tip: 'Look for Frozen Tears in the Mines.' },
-  shane: { name: 'Shane', birthday: 'Spring 20', loved: ['Hot Pepper', 'Pizza', 'Pepper Poppers', 'Beer'], tip: 'You can buy Pizza at the Stardrop Saloon.' },
-  willy: { name: 'Willy', birthday: 'Summer 24', loved: ['Catfish', 'Diamond', 'Gold Bar', 'Iridium Bar', 'Mead', 'Octopus', 'Pumpkin', 'Sea Cucumber', 'Sturgeon'] },
-} satisfies Record<string, GiftFacts>;
+// The first entry in each tier describes shared tastes and exceptions.
+export const villagers = Object.fromEntries(directory.map(person => [
+  person.name.toLowerCase(), {
+    name: person.name,
+    birthday: person.season + ' ' + person.day,
+    loved: person.Love.slice(1),
+    liked: person.Like.slice(1),
+    hated: person.Hate.slice(1),
+    disliked: person.Dislike.slice(1),
+    neutral: person.Neutral.slice(1),
+    tip: tips[person.name],
+  },
+]));
+export type GiftFacts = typeof villagers[string];
 
 export type FishingSpot = {
   location: string;

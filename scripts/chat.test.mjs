@@ -128,3 +128,13 @@ test('other Qi orders have independent goals, deadlines and rewards', async () =
   assert.match(await ask("What's Qi's Kindness?"), /50 loved gifts[\s\S]*40 Qi Gems/);
   assert.match(await ask('Explain Danger in the Deep'), /120[\s\S]*50 Qi Gems/);
 });
+
+test('gift questions use the full directory and keep the villager in follow-ups', async () => {
+  const question = 'What does Leo love?';
+  const answer = await ask(question);
+  assert.match(answer, /Mango/);
+  assert.doesNotMatch(answer, /Golden Walnut/);
+  assert.match(await ask(question, answer, 'Does he like Poi?'), /Leo loves Poi/);
+  assert.match(await ask('Does Haley love Prismatic Shard?'), /hates/);
+  assert.match(await ask('What does Pierre hate?'), /Garlic/);
+});

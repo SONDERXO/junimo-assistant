@@ -8,9 +8,9 @@ import { wikiOrigin, wikiPage } from './wiki-reply';
 import type { WikiNote } from './wiki-reply';
 
 const maxNotes = 3;
-const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|hates?|favou?rites?)\b/i;
+const giftTopic = /\b(?:gifts?|gifting|friendship|birthdays?|loves?|loved|likes?|dislikes?|hates?|favou?rites?)\b/i;
 const fishTopic = /\b(?:fish|fishing|fishes|catch|hook)\b/i;
-const followUp = /^(?:and\b|what about\b|how about\b|does (?:he|she|they)\b|(?:where|when) (?:in|during)\b|(?:where|when|can)\b.*\b(?:it|them)\b)|^(?:spring|summer|fall|autumn|winter)\W*$/i;
+const followUp = /^(?:and\b|what about\b|how about\b|(?:does|what|when)\b.*\b(?:he|she|they|his|her|their)\b|(?:where|when) (?:in|during)\b|(?:where|when|can)\b.*\b(?:it|them)\b)|^(?:spring|summer|fall|autumn|winter)\W*$/i;
 const friendshipChoice = /^(?:(?:hi|hey|hello)(?: junimo(?: assistant)?)? )?(?:(?:who(?: is)?|which (?:npc|villager|character) is) (?:the )?best(?: (?:npc|villager|character))? to befriend|(?:who|which (?:npc|villager|character)) should i befriend|(?:the )?best (?:npc|villager|character) to befriend)(?: first)?(?: (?:early game|in (?:the )?early game))?(?: for (fishing|tea(?: saplings)?))?(?: in stardew(?: valley)?)?$/;
 const farmMapNames = /\b(?:farm (?:maps?|types?)|types? of farms?|(?:standard|riverland|forest|hill ?top|wilderness|four corners|beach|meadowlands) farm)\b/;
 const mapChoice = /\b(?:recommend\w*|best|choose|pick|select|list|options)\b/;
@@ -25,7 +25,7 @@ type Guide = (typeof guides)[keyof typeof guides];
 type Note = WikiNote & { id: WikiReference };
 type Match = { notes: Note[]; answer?: string };
 
-export type WikiReference = keyof typeof villagers | keyof typeof fish | keyof typeof guides | `crop-${string}`;
+export type WikiReference = keyof typeof villagers & string | keyof typeof fish | keyof typeof guides | `crop-${string}`;
 
 export function searchText(value: string) {
   return value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/['’]s\b/g, '').replace(/['’]/g, '').replace(/\W+/g, ' ').trim();
@@ -35,7 +35,7 @@ function includesPhrase(text: string, phrase: string) {
   return ` ${text} `.includes(` ${searchText(phrase)} `);
 }
 
-const villagerIndex = Object.entries(villagers) as [keyof typeof villagers, GiftFacts][];
+const villagerIndex = Object.entries(villagers) as [keyof typeof villagers & string, GiftFacts][];
 const fishIndex = Object.entries(fish) as [keyof typeof fish, FishFacts][];
 const guideIndex = Object.entries(guides) as [keyof typeof guides, Guide][];
 const trainingRodFish = new Set(['rainbow-trout', 'red-snapper', 'sardine', 'smallmouth-bass', 'sunfish', 'walleye']);
@@ -122,7 +122,7 @@ function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) 
     return gifts.map(([, { name, birthday }]) => `${name}’s birthday is ${birthday}.`).join('\n');
   }
 
-  const itemQuestion = /^does\s+(.+?)\s+(love|like|hate)\s+(.+?)[?!.]*$/i.exec(latest.trim());
+  const itemQuestion = /^does\s+(.+?)\s+(love|like|hate|dislike)\s+(.+?)[?!.]*$/i.exec(latest.trim());
   if (itemQuestion && gifts.length === 1) {
     const [, gift] = gifts[0];
     const [, who, , askedItem] = itemQuestion;
@@ -138,9 +138,19 @@ function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) 
     if (loved) return `${gift.name} loves ${loved}.`;
     if (liked) return `${gift.name} likes ${liked}.`;
     if (hated) return `${gift.name} hates ${hated}.`;
-    return `I don’t have a verified preference for that gift for ${gift.name}.`;
+    const disliked = match(gift.disliked);
+    const neutral = match(gift.neutral);
+    if (disliked) return `${gift.name} dislikes ${disliked}.`;
+    if (neutral) return `${gift.name} is neutral about ${neutral}.`;
+    return undefined;
   }
 
+  if (/^what does \w+ (?:hate|dislike)[?!.]*$/i.test(latest) && gifts.length === 1) {
+    const [, gift] = gifts[0];
+    const dislikes = /dislike/i.test(latest);
+    const items = dislikes ? gift.disliked : gift.hated;
+    if (items.length) return `${gift.name} ${dislikes ? 'dislikes' : 'hates'} ${items.join(', ')}.`;
+  }
   if (/\b(?:what|which)\b.*\b(?:loves?|loved gifts)\b|^(?:(?:best|good|loved|birthday) )?gifts for\b/i.test(latest) &&
       !/\b(?:except|avoid|first year|cheap|already|easiest|or|but)\b/i.test(latest)) {
     return gifts.map(([, gift]) => `${gift.name} loves ${gift.loved.join(', ')}.${gift.tip ? ` ${gift.tip}` : ''}`).join('\n');
