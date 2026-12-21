@@ -11,6 +11,20 @@ const shades = {
 };
 export const colors = Object.keys(shades) as (keyof typeof shades)[];
 
+// Body rows start at (10, 10) in the 32px sprite. Dots keep the original
+// pixels. Mapping positions avoids relying on the browser's RGB conversion.
+const body = [
+  '..221.122..',
+  '.2100.0012.',
+  '02110001120',
+  '11221112211',
+  '11111111111',
+  '11111111111',
+  '11.11111.11',
+  '0..11111..0',
+  '.011111110.',
+];
+
 export function loadSprites() {
   const image = new Image();
   image.onload = () => {
@@ -22,19 +36,17 @@ export function loadSprites() {
     ctx.drawImage(image, 0, 0, 32, 32);
     const pixels = ctx.getImageData(0, 0, 32, 32);
     const data = pixels.data;
-    // Only map the three body shades. Keep the leaf, face and outline unchanged.
-    const body = [];
-    for (let i = 0; i < data.length; i += 4) {
-      const shade = shades.Meadow.indexOf((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
-      if (shade !== -1) body.push({ i, shade });
-    }
     for (const color of colors) {
       if (color === 'Meadow') continue;
-      for (const { i, shade } of body) {
-        const rgb = shades[color][shade];
-        data[i] = rgb >> 16;
-        data[i + 1] = (rgb >> 8) & 255;
-        data[i + 2] = rgb & 255;
+      for (const [y, row] of body.entries()) {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === '.') continue;
+          const i = ((y + 10) * canvas.width + x + 10) * 4;
+          const rgb = shades[color][Number(row[x])];
+          data[i] = rgb >> 16;
+          data[i + 1] = (rgb >> 8) & 255;
+          data[i + 2] = rgb & 255;
+        }
       }
       ctx.putImageData(pixels, 0, 0);
       document.documentElement.style.setProperty(`--sprite-${color}`, `url("${canvas.toDataURL()}")`);

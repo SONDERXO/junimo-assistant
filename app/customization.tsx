@@ -52,12 +52,12 @@ export function useAppearance() {
 function PaletteIcon() {
   return (
     <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" shapeRendering="crispEdges">
-      <path fill="currentColor" d="M5 1h6v1h2v2h2v6h-2v1H9v2h1v2H5v-1H3v-2H1V5h1V3h3Z" />
+      <path fill="#462c1c" d="M5 1h6v1h2v2h2v6h-2v1H9v2h1v2H5v-1H3v-2H1V5h1V3h3Z" />
       <path fill="#ffc982" d="M5 2h6v1h1v2h2v4h-2v1H8v4H5v-1H4v-2H2V5h1V4h2Z" />
       <path fill="#b63545" d="M4 5h2v2H4Z" />
       <path fill="#558040" d="M7 3h2v2H7Z" />
       <path fill="#346895" d="M10 6h2v2h-2Z" />
-      <path fill="currentColor" d="M4 9h2v2H4Z" />
+      <path fill="#462c1c" d="M4 9h2v2H4Z" />
     </svg>
   );
 }

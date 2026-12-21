@@ -74,18 +74,18 @@
 }
 
 [data-palette="Midnight"] {
-  --field: #1b221f;
-  --paper: #2a342e;
-  --sidebar: #222c26;
-  --ink: #dbe3d5;
-  --muted: #b5c2b0;
-  --olive: #a1b596;
-  --line: #aabe9f;
-  --surface: #27312b;
-  --panel: #303c34;
-  --strip: #38453c;
-  --accent: #afc5a3;
-  --question: #384b3f;
+  --field: #121212;
+  --paper: #262626;
+  --sidebar: #1a1a1a;
+  --ink: #e8e8e8;
+  --muted: #bcbcbc;
+  --olive: #b0b0b0;
+  --line: #bdbdbd;
+  --surface: #202020;
+  --panel: #2b2b2b;
+  --strip: #363636;
+  --accent: #cdcdcd;
+  --question: #393939;
 }
 
 :root, [data-palette] {
@@ -102,10 +102,10 @@
   color-scheme: dark;
   --selected-icon: var(--surface);
   --send-text: var(--surface);
-  --birthday: #464331;
+  --birthday: #404040;
   --profit: var(--strip);
   --soft-text: var(--ink);
-  --heart-outline: #acbfa3;
+  --heart-outline: #bcbcbc;
   --heart-empty: var(--surface);
 }
 
