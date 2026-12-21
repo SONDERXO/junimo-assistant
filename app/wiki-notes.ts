@@ -76,6 +76,30 @@ function guideNote(id: keyof typeof guides): Note {
   return { id, title, text, url: `${wikiOrigin}/${page}` };
 }
 
+function asksAboutGameplay(query: string) {
+  const question = query.replace(/^(?:hi|hey|hello)(?: junimo)? /, '')
+    .replace(/\bstardew(?: valley)?\b|\b(?:this|the) game\b/g, 'game');
+  return /^what (?:is )?game(?: about| like)?$/.test(question) ||
+    /^what (?:is |are )?(?:there|some (?:fun )?things) to do(?: in game)?$/.test(question) ||
+    /^what (?:can|do|should) (?:i|you|we) do in game$/.test(question) ||
+    /^what (?:activities|things) (?:are(?: there)?|can (?:i|you|we) do)(?: in game)?$/.test(question);
+}
+
+function gettingStarted(query: string, previous: string): Match | undefined {
+  const overview = asksAboutGameplay(query);
+  const followsOverview = asksAboutGameplay(previous);
+  const wantsMore = followsOverview && /^(?:what else|what else can i do|anything else)$/.test(query);
+  const newTopic = !previous || /^(?:hi|hello|hey)(?: junimo)?$/.test(previous) || followsOverview;
+  const startRequest = /^(?:what should i do first|how do i get started|where do i start)( in (?:stardew(?: valley)?|the game|this game))?$/.exec(query);
+  const wantsFirstSteps = startRequest && (newTopic || startRequest[1]);
+  if (!overview && !wantsMore && !wantsFirstSteps) return undefined;
+
+  const guide = guideNote('getting-started');
+  const { firstDay, firstSteps, moreIdeas } = guides['getting-started'];
+  const answer = overview ? `${guide.text}\n\n${firstDay}` : wantsMore ? moreIdeas : firstSteps;
+  return { notes: [{ ...guide, text: [guide.text, firstDay, firstSteps, moreIdeas].join(' ') }], answer };
+}
+
 function friendshipRecommendation(query: string, earlier: string): Match | undefined {
   const pick = friendshipChoice.exec(query) ?? (friendshipChoice.test(earlier)
     ? /^(?:and|what about|how about) (?:for )?(fishing|tea(?: saplings)?)$/.exec(query)
@@ -158,6 +182,8 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
     return asksAboutFarmMaps(text) || namedSpecies(text).length > 0 || villagerIndex.some(([, gift]) => includesPhrase(text, gift.name));
   }) ?? '';
   const earlier = inThread ? searchText(previous) : '';
+  const beginnerGuide = gettingStarted(query, searchText(previous));
+  if (beginnerGuide) return beginnerGuide;
   const friendship = friendshipRecommendation(query, earlier);
   if (friendship) return friendship;
   const explicitVillagers = villagerIndex.filter(([, gift]) => includesPhrase(query, gift.name));

@@ -84,6 +84,13 @@ export const fish = {
 } satisfies Record<string, FishFacts>;
 
 export const guides = {
+  'getting-started': {
+    title: 'Getting Started', page: 'Getting_Started', terms: 'beginner beginners gameplay activities overview',
+    text: 'You choose how to spend your days in Stardew Valley. You can grow crops and raise animals, go fishing, forage, or explore the mines. In town, you can make friends, take on quests, and help restore the Community Center.',
+    firstDay: 'For a simple first day, take care of your farm in the morning, then head into town to meet your neighbors.',
+    firstSteps: 'If you started with Parsnip Seeds, use your hoe to till a small patch, then plant and water the seeds. On Meadowlands Farm, start by putting hay on the feeding bench for your chickens.',
+    moreIdeas: 'Try donating a find to the Museum, cooking a meal, or crafting something for your farm.',
+  },
   'linus-friendship': {
     title: 'Linus', page: 'Linus', terms: 'linus hearts sashimi wild bait',
     text: 'Linus mails you the Sashimi recipe at three hearts. His four-heart event teaches you to craft Wild Bait. He likes Daffodils.',
