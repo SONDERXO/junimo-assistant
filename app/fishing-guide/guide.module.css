@@ -1,0 +1,137 @@
+main.guide {
+  --content-width: 1110px;
+  --cream: #fcffed;
+  --blue: #285564;
+  --water: #dff3ef;
+  --deep: #395424;
+  padding-top: clamp(24px, 5vh, 60px);
+  color: #2c3e20;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.guide :is(h1,h2), .row, .seasons button, .tools, .tools label, .extras, .extras label, .card label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide h1 :global(.junimo) { width: 46px; }
+.guide :is(h2,h3,h4,p,dl,dd) { margin: 0; }
+.guide :is(h2,h3) { font-size: 1.32rem; font-weight: 600; }
+.guide :is(button,input,select,summary) { scroll-margin-top: 205px; }
+.guide button { border: 0; border-radius: 10px; background: transparent; min-height: 40px; font-weight: 600; }
+.guide button:hover { background: #e0f4a9; }
+.guide :global(.actions) button { background: var(--olive); min-height: 44px; }
+.guide :global(.actions) button:hover { background: var(--deep); }
+.panel, .card {
+  border: 1px solid #77944699;
+  border-radius: 20px;
+  padding: 14px 18px;
+  background: var(--cream);
+  box-shadow: 0 3px 0 #41542624;
+}
+.panel { background: #effacb; padding-bottom: 8px; }
+.row { justify-content: space-between; flex-wrap: wrap; }
+.panel h2 { margin-right: auto; }
+.panel h2 svg { width: 1.3em; color: var(--blue); }
+.panel progress { accent-color: var(--blue); width: 25%; }
+.seasons, .fields, .grid, .tools div { display: grid; gap: 12px; }
+.seasons { grid-template-columns: repeat(4,1fr); margin: 10px 0; gap: 6px; }
+.seasons button { justify-content: center; background: #fcffedaa; min-height: 44px; }
+.guide button[aria-pressed='true'] { color: var(--cream); background: var(--blue); }
+.fields { grid-template-columns: .75fr 1fr 1fr 1fr 2fr; }
+.fields label { font-weight: 600; min-width: 0; }
+.fields select, .tools label {
+  width: 100%;
+  border-radius: 11px;
+  border: 1px solid #95ad64;
+  min-height: 42px;
+  background: var(--cream);
+  padding-inline: 10px;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+}
+.fields select { display: block; margin-top: 4px; }
+.fields select:focus, .tools label:focus-within { outline: none; border-color: var(--blue); }
+.extras { margin-top: 6px; flex-wrap: wrap; justify-content: space-between; }
+.extras details[open] { width: 100%; }
+.guide summary, .card label, .extras label { cursor: pointer; padding-block: 8px; }
+.guide summary { font-weight: 500; color: var(--blue); }
+.guide p { margin: 6px 0; }
+.guide input[type='checkbox'] { margin: 0; width: 20px; height: 20px; accent-color: var(--deep); cursor: pointer; }
+.tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 0 8px;
+  background: var(--field);
+}
+.tools label { min-width: 0; flex: 1; }
+.tools input { background: transparent; width: 100%; min-width: 0; outline: none; border: none; }
+.tools svg { width: 20px; color: var(--muted); }
+.tools div { grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 13px; background: #e7f3bf; }
+.tools button { padding-inline: 11px; }
+.section { margin-bottom: 20px; }
+.section h2 { margin-bottom: 8px; }
+.grid { grid-template-columns: repeat(auto-fill,minmax(min(330px,100%),1fr)); align-items: start; gap: 14px; }
+.card { padding-bottom: 6px; min-width: 0; overflow-wrap: anywhere; }
+.card .row:first-child { flex-wrap: nowrap; gap: 12px; }
+.card .row > div { margin-right: auto; }
+.sprite {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  flex: none;
+  background: #d6eef5;
+  border: 1px solid #326c8226;
+  border-radius: 16px;
+}
+.sprite img { image-rendering: pixelated; }
+.card .star { min-width: 42px; font-size: 1.6rem; color: var(--deep); }
+.card .star[aria-pressed='true'] { color: #935a00; background: #fff1bb; }
+.spot {
+  display: grid;
+  margin: 10px 0 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  color: var(--blue);
+  background: var(--water);
+  font-size: .95rem;
+}
+.card .row { font-size: .94rem; }
+.card label { min-height: 42px; }
+.available { color: #346327; }
+.card details { margin-top: 4px; border-top: 1px solid #788f4266; }
+.card h4 { margin-top: 12px; color: var(--blue); }
+.card dl div { display: flex; justify-content: space-between; }
+.card p { font-size: .95rem; }
+@media (max-width: 820px) {
+  main.guide { padding-top: var(--mobile-nav-height); }
+  .guide::before { content: ''; position: fixed; inset: 0 0 auto; height: 48px; z-index: 1; background: var(--field); }
+  .tools { top: 48px; }
+}
+@container (max-width: 925px) {
+  .tools { flex-direction: column; align-items: stretch; }
+  .tools button { padding-inline: 4px; }
+}
+@container (max-width: 655px) {
+  .guide h1 :global(.junimo) { width: 34px; }
+  .panel, .card { padding: 12px 12px 6px; }
+  .panel progress { width: 100%; height: 10px; }
+  .seasons button { flex-direction: column; gap: 2px; padding: 5px 1px; font-size: .9rem; }
+  .fields { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; font-size: .9rem; }
+  .fields label:last-child { grid-column: span 2; }
+  .fields select { padding-inline: 4px; }
+  .extras { gap: 0; font-size: .92rem; }
+  .tools { gap: 4px; }
+  .tools div { grid-auto-flow: row; grid-template-columns: .9fr 1.2fr 1fr; font-size: .9rem; }
+  .tools button { line-height: 1.1; }
+  .grid { gap: 10px; }
+}
+@container (max-width: 360px) {
+  .panel h2 { font-size: 1rem; }
+  .panel strong, .tools div, .fields { font-size: .8rem; }
+  .row { gap: 4px; }
+  .seasons button { font-size: .8rem; }
+}

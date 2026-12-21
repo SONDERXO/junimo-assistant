@@ -14,10 +14,7 @@ import { ChatDeleteDialog } from './chat-delete-dialog';
 import { SidebarChats } from './sidebar-chats';
 import { GiftTracker } from './gift-tracker/tracker';
 import { CropPlanner } from './crop-planner/planner';
-
-const shortcuts = [
-  ['Fishing Guide', 'Where should I fish this season?', null],
-] as const;
+import { FishingGuide } from './fishing-guide/guide';
 
 const greetings = [
   'Good to see you, farmer!',
@@ -26,7 +23,7 @@ const greetings = [
   'What are we growing?',
 ];
 
-type WorkspaceView = 'chat' | 'history' | 'planner' | 'gifts';
+type WorkspaceView = 'chat' | 'history' | 'planner' | 'gifts' | 'fishing';
 
 const replyNotes = ['Looking for useful notes…', 'Putting a reply together…', 'Still working on your reply…'];
 
@@ -314,6 +311,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             onClick={() => setView('gifts')}>
             <Icon name="mail" />Gift Tracker
           </button>
+          <button type="button" className="nav-button" aria-label="Fishing Guide" aria-current={view === 'fishing' || undefined}
+            onClick={() => setView('fishing')}>
+            <Icon name="fish" />Fishing Guide
+          </button>
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
             activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
             onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))}
@@ -326,7 +327,8 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       </div>
 
       <CropPlanner hidden={view !== 'planner'} onBack={() => setView('chat')} />
-      {view === 'gifts' ? <GiftTracker onBack={() => setView('chat')} /> : view === 'planner' ? null : view === 'history' ? (
+      {view === 'fishing' ? <FishingGuide onBack={() => setView('chat')} />
+        : view === 'gifts' ? <GiftTracker onBack={() => setView('chat')} /> : view === 'planner' ? null : view === 'history' ? (
         <main className="history">
           <header className="history-header">
             <h1 ref={historyTitle} tabIndex={-1}>Chats</h1>
@@ -422,15 +424,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             <span className="home-greeting">{greetings[greetingIndex]}</span>
           </h1>
           {composer}
-          <div className="actions shortcuts" aria-label="Suggested prompts">
+          <div className="actions shortcuts" aria-label="Tools">
             <button type="button" onClick={() => setView('planner')}><Icon name="calendar" />Crop Planner</button>
             <button type="button" onClick={() => setView('gifts')}><Icon name="mail" />Gift Tracker</button>
-            {shortcuts.map(([label, suggestion, icon]) => (
-              <button type="button" key={label} onClick={() => {
-                setPrompt(suggestion);
-                input.current?.focus();
-              }}>{icon && <Icon name={icon} />}{label}</button>
-            ))}
+            <button type="button" onClick={() => setView('fishing')}><Icon name="fish" />Fishing Guide</button>
           </div>
         </main>
       )}
