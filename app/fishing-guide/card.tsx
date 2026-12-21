@@ -1,5 +1,6 @@
 import { clock, market } from './rules';
 import type { Catch, Spot } from './rules';
+import { FavoriteButton } from '../favorite-button';
 import styles from './guide.module.css';
 
 const qualities = ['Normal', 'Silver', 'Gold', 'Iridium'];
@@ -42,8 +43,7 @@ export function FishCard({ item, spot, location, favorite, onFavorite }: CardPro
           <h3>{name}</h3>
           <span>{prices[0].toLocaleString('en-US')}g base price</span>
         </div>
-        <button type="button" className={styles.star} aria-pressed={favorite} aria-label={`Favorite ${name}`}
-          onClick={onFavorite}>{favorite ? '★' : '☆'}</button>
+        <FavoriteButton name={name} favorite={favorite} onToggle={onFavorite} />
       </div>
       <div className={styles.spot}>
         <strong>{selected.join(' · ')}</strong>

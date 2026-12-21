@@ -1,0 +1,46 @@
+button.favorite[aria-pressed] {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: #758354;
+}
+
+button.favorite[aria-pressed]:hover { color: #a93742; }
+
+button.favorite[aria-pressed='true'] {
+  color: #942d3c;
+  --heart-fill: #ed5059;
+}
+
+.favorite .heart {
+  width: 24px;
+  height: 22px;
+}
+
+button:not(.favorite) > svg.heart {
+  width: 14px;
+  height: 13px;
+  vertical-align: -1px;
+  margin-right: 4px;
+  color: currentColor;
+  --heart-fill: #ed5059;
+}
+
+@container (max-width: 565px) {
+  button:not(.favorite) > svg.heart { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .favorite[data-pop='true'] .heart {
+    animation: pop 180ms steps(2, end);
+  }
+}
+
+@keyframes pop {
+  from { transform: scale(1.25); }
+  to { transform: scale(1); }
+}

@@ -35,7 +35,7 @@ main.guide {
 .seasons, .fields, .grid, .tools div { display: grid; gap: 12px; }
 .seasons { grid-template-columns: repeat(4,1fr); margin: 10px 0; gap: 6px; }
 .seasons button { justify-content: center; background: #fcffedaa; min-height: 44px; }
-.guide button[aria-pressed='true'] { color: var(--cream); background: var(--blue); }
+.guide :is(.tools, .seasons) button[aria-pressed='true'] { color: var(--cream); background: var(--blue); }
 .fields { grid-template-columns: .75fr 1fr 1fr 1fr 2fr; }
 .fields label { font-weight: 600; min-width: 0; }
 .fields select, .tools label {
@@ -83,8 +83,6 @@ main.guide {
   flex: none;
 }
 .sprite img { image-rendering: pixelated; }
-.card .star { min-width: 42px; font-size: 1.6rem; color: var(--deep); }
-.card .star[aria-pressed='true'] { color: #935a00; background: #fff1bb; }
 .spot {
   display: grid;
   margin: 10px 0 6px;

@@ -7,6 +7,7 @@ import { featuredGifts } from './featured';
 import { Preferences } from './preferences';
 import villagers from './villagers.json';
 import { ToolTitle } from '../tool-title';
+import { FavoriteButton, PixelHeart } from '../favorite-button';
 import styles from './tracker.module.css';
 
 const storageKey = 'junimo.gifts.v1';
@@ -96,7 +97,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
         <div role="group" aria-label="Villager filters">
           {filters.map(option => (
             <button type="button" key={option} aria-pressed={filter === option} onClick={() => browse(option, search)}>
-              {option}{option === 'Favorites' && ` (${favorites.length})`}
+              {option === 'Favorites' && <PixelHeart />}{option}{option === 'Favorites' && ` (${favorites.length})`}
             </button>
           ))}
         </div>
@@ -113,7 +114,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
           Gift preferences cover the base game in version 1.6.</p>
       </details>
       {!matches.length && <p role="status">{filter === 'Favorites' && !favorites.length
-        ? 'Star a villager to add them to your favorites.' : search ? 'No villagers match your search.' : 'All weekly gifts are checked off.'}</p>}
+        ? 'Select the heart beside a villager to add them here.' : search ? 'No villagers match your search.' : 'All weekly gifts are checked off.'}</p>}
       <div className={styles.grid}>
         {matches.map(person => {
           const { name } = person;
@@ -130,8 +131,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
                     {today ? 'Birthday today!' : person.season + ' ' + person.day}
                   </span>
                 </div>
-                <button type="button" aria-label={`Favorite ${name}`} aria-pressed={favorite}
-                  onClick={() => update({ favorites: toggle(favorites, name) })}>{favorite ? '★' : '☆'}</button>
+                <FavoriteButton name={name} favorite={favorite} onToggle={() => update({ favorites: toggle(favorites, name) })} />
               </div>
               <div className={styles.loves}>
                 <strong>Loves</strong>

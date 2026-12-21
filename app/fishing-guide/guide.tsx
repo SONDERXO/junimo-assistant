@@ -7,6 +7,7 @@ import catalog from './fish.json';
 import { clock, defaults, locations, searchSpot, readGuide, seasons, times } from './rules';
 import type { Guide } from './rules';
 import { ToolTitle } from '../tool-title';
+import { PixelHeart } from '../favorite-button';
 import styles from './guide.module.css';
 
 const key = 'junimo.fishing.v1';
@@ -76,7 +77,9 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
         <div role="group" aria-label="Fishing filters">
           {filters.map(option => (
             <button type="button" key={option} aria-pressed={option === filter}
-              onClick={() => browse(option, query)}>{option}</button>
+              onClick={() => browse(option, query)}>
+              {option === 'Favorites' && <PixelHeart />}{option}
+            </button>
           ))}
         </div>
       </div>
@@ -122,13 +125,13 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
         </section>
       )}
       <div className={styles.row}>
-        <span role="status">{results.length} {results.length === 1 ? 'result' : 'results'} · {favorites.length} starred</span>
+        <span role="status">{results.length} {results.length === 1 ? 'result' : 'results'} · {favorites.length} {favorites.length === 1 ? 'favorite' : 'favorites'}</span>
         {(query || filter !== 'All fish') && (
           <button type="button" onClick={() => browse('All fish', '')}>Show all</button>
         )}
       </div>
       {!results.length && <p>{query ? 'No matches here. Try another fish or location, or choose Show all.'
-        : filter === 'Favorites' ? 'Star a catch to add it here.'
+        : filter === 'Favorites' ? 'Select the heart beside a fish to add it here.'
         : 'No matches for these conditions. Try another time or location.'}</p>}
       {Object.entries(groups).map(([group, title]) => {
         const entries = results.filter(({ item }) => item.group === group);

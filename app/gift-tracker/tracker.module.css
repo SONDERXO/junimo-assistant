@@ -51,7 +51,7 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
   border-radius: 10px;
   font-weight: 600;
 }
-.year button, .card .heading button { font-size: 1.45rem; }
+.year button { font-size: 1.45rem; }
 .birthdays, .grid { display: grid; gap: 14px; }
 .birthdays { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
 .birthdays button { padding: 6px 12px; text-align: left; font-size: .92rem; }
@@ -65,7 +65,7 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
   padding: 3px 9px;
 }
 .birthdays button[data-today='true'], .card[data-today='true'] { border-color: #ac691b; background: #fff5d7; }
-.birthdays button:hover, .year button:hover, .heading button:hover, .tools button:hover { background: #e0f4a9; }
+.birthdays button:hover, .year button:hover, .tools button:hover { background: #e0f4a9; }
 .tools {
   position: sticky;
   z-index: 1;
@@ -87,8 +87,6 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
 .heading span { color: var(--muted); gap: 4px; }
 .heading span svg { width: 1em; }
 .card h2 { font-size: 1.44rem; }
-.card .heading button { width: 42px; height: 42px; font-size: 1.65rem; }
-.card .heading button[aria-pressed='true'] { color: #935a00; background: #fff1bb; }
 .loves {
   margin: 12px 0 6px;
   background: #f2f7dc;
