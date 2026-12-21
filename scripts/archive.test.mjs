@@ -2,6 +2,7 @@ import { buildingAnswer } from '../app/archive-answers.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { join } from 'node:path';
 import { createArchiveSearch } from '../app/archive-search.ts';
 
@@ -22,8 +23,20 @@ test('archive searches table rows and related pages even when an exact title exi
 });
 
 const path = join(process.env.LOCALAPPDATA ?? '.', 'JunimoAssistant', 'wiki-index.json');
+test('hosted archive contains the full snapshot and supports gameplay follow-ups', () => {
+  const data = gunzipSync(readFileSync(new URL('../data/wiki-index.json.gz', import.meta.url)));
+  const archive = JSON.parse(data.toString('utf8'));
+  assert.equal(archive.version, 1);
+  assert.equal(archive.articles, new Set(archive.documents.map(doc => doc.title)).size);
+  assert.ok(archive.articles >= 2004 && archive.documents.length >= 22530);
+  checkSearch(archive.documents);
+});
+
 test('imported archive finds named orders, informal subjects, and contextual follow-ups', { skip: !existsSync(path) }, () => {
-  const { documents } = JSON.parse(readFileSync(path, 'utf8'));
+  checkSearch(JSON.parse(readFileSync(path, 'utf8')).documents);
+});
+
+function checkSearch(documents) {
   const search = createArchiveSearch(documents);
   for (const [turns, expected] of [
     [['What is the extended family?'], /Extended Family \|/],
@@ -43,7 +56,7 @@ test('imported archive finds named orders, informal subjects, and contextual fol
     assert.match(notes.map(n => n.title + ' / ' + n.heading + ' ' + n.text).join('\n'), expected,
       turns.at(-1) + ': ' + notes.map(n => n.title + '/' + n.heading).join(', '));
   }
-});
+}
 
 test('building estimates read the correct upgrade column and reject unrelated questions', () => {
   const notes = [{ title: 'Coop / Overview', text: [

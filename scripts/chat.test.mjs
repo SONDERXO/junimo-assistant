@@ -4,7 +4,7 @@ import test from 'node:test';
 
 async function ask(...turns) {
   const messages = turns.map((content, index) => ({ role: index % 2 ? 'assistant' : 'user', content }));
-  const response = await fetch('http://localhost:3000/api/chat', {
+  const response = await fetch(new URL('/api/chat', process.env.JUNIMO_TEST_URL || 'http://localhost:3000'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages }),
@@ -13,6 +13,18 @@ async function ask(...turns) {
   assert.equal(response.status, 200, answer);
   assert.doesNotMatch(answer, /couldn.t verify|unverified|https?:\/\/|\[\d+\]/i);
   return answer;
+}
+
+for (const [question, expected] of [
+  ['How do I get a horse and how much does it cost?', /Stable.*10,000g.*100 Hardwood.*5 Iron Bars/s],
+  ['How do I get a bigger backpack?', /Pierre.*2,000g.*24 slots.*10,000g.*36 slots/s],
+  ['How do I get a prismatic shard?', /Mystic Stone.*Quarry/s],
+  ['Can I move my house?', /1\.6.*Robin/s],
+  ['How do I unlock the sewer?', /60.*Museum.*Rusty Key/s],
+  ['How do I get to Ginger Island?', /Willy.*200 Hardwood.*5 Iridium Bars.*5 Battery Packs.*1,000g/s],
+  ['What do I need for a Deluxe Coop?', /Big Coop.*20,000g.*500 Wood.*200 Stone/s],
+]) {
+  test('archive answer: ' + question, async () => assert.match(await ask(question), expected));
 }
 
 test('crop advice explains how to start and follows up with a different step', async () => {

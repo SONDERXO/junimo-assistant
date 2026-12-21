@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { gunzip } from 'node:zlib';
 import { createArchiveSearch } from './archive-search';
 import type { ChatMessage } from './chat-message';
 import { searchText } from './wiki-notes';
@@ -11,11 +13,15 @@ type ArticlePassage = { id: number; title: string; heading: string; text: string
 type WikiArchive = { articles: Map<string, ArticlePassage[]>; search: ReturnType<typeof createArchiveSearch> };
 
 const indexPath = join(process.env.LOCALAPPDATA ?? homedir(), 'JunimoAssistant', 'wiki-index.json');
+const decompress = promisify(gunzip);
 let archiveIndex: Promise<WikiArchive | undefined> | undefined;
 
 async function loadArchive(): Promise<WikiArchive | undefined> {
   try {
-    const { version, documents } = JSON.parse(await readFile(indexPath, 'utf-8'));
+    const data = process.env.NEXT_PUBLIC_CHAT_PROVIDER === 'groq'
+      ? await decompress(await readFile(join(process.cwd(), 'data', 'wiki-index.json.gz')))
+      : await readFile(indexPath);
+    const { version, documents } = JSON.parse(data.toString('utf8'));
     if (version !== 1 || !Array.isArray(documents)) return undefined;
     const articles = new Map<string, ArticlePassage[]>();
     documents.forEach((passage: Omit<ArticlePassage, 'id'>, id: number) => {

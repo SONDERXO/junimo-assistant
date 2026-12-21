@@ -11,7 +11,9 @@ Import this repository into Vercel as a Next.js project. Set these variables for
 
 Redeploy after changing settings. Try “What does Abigail love? And what does she hate?” to test a model-backed reply. Built-in answers can work even if the key is missing.
 
-The preview uses Qwen 3.8 27B on Groq. Recent messages and selected notes may be sent to Groq for drafting and verification. Saved chats stay in the browser. The hosted server uses built-in records without the optional archive on your PC, so coverage is narrower.
+The preview uses Qwen 3.8 27B on Groq. Recent messages and selected notes may be sent to Groq for drafting and verification. Saved chats stay in the browser. The sidebar links to the [privacy page](https://junimo-assistant.vercel.app/privacy).
+
+Hosted chat searches the [bundled English wiki snapshot](data/README.md) on the server. Local Ollama still uses the optional import below.
 
 Each server instance allows up to ten model calls per rolling minute. One reply can use several calls. [Groq account limits](https://console.groq.com/docs/rate-limits) also apply. Keep preview access restricted until shared usage controls are in place.
 

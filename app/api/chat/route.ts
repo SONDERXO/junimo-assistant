@@ -8,7 +8,7 @@ import { wikiNotesFor } from '../../wiki-notes';
 import { adviceFor } from '../../wiki-advice';
 import { wikiListAnswer } from '../../wiki-lists';
 import { qiOrderFor } from '../../qi-orders';
-import { buildingAnswer } from '../../archive-answers';
+import { buildingAnswer, progressionAnswer } from '../../archive-answers';
 import { relatedTitles, wikiArchiveNotesFor } from '../../wiki-archive';
 import { checkWikiCitations, unverifiedReply } from '../../wiki-reply';
 
@@ -88,6 +88,8 @@ export async function POST(request: Request) {
   const archiveNotes = await wikiArchiveNotesFor(lookupMessages);
   const building = !agreed && buildingAnswer(messages, archiveNotes);
   if (building) return new Response(building);
+  const progression = progressionAnswer(latest, archiveNotes);
+  if (progression) return new Response(progression);
   const rosterAnswer = !compound && npcRosterAnswer(latest);
   if (rosterAnswer) return new Response(rosterAnswer);
   const listAnswer = !compound && await wikiListAnswer(messages);
