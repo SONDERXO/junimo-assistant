@@ -17,6 +17,10 @@ const groups = {
 const roster = Object.entries(groups);
 const names = new Map(roster.flatMap(([, characters]) => characters.map((name) => [searchText(name), name] as const)));
 
+export function rosterNames(includeNonGiftable: boolean) {
+  return roster.flatMap(([group, characters]) => includeNonGiftable || group !== 'Non-giftable NPCs' ? characters : []);
+}
+
 export const npcRosterReference = `Stardew Valley 1.6 base-game roster from the Stardew Valley Wiki:\n${roster.map(([group, characters]) => `${group}: ${characters.join(', ')}.`).join('\n')}`;
 
 export function npcRosterAnswer(question: string): string | undefined {

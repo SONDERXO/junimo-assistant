@@ -6,6 +6,7 @@ import { cropNotesFor } from '../../crop-chat';
 import { npcRosterAnswer, npcRosterReference } from '../../npc-roster';
 import { wikiNotesFor } from '../../wiki-notes';
 import { adviceFor } from '../../wiki-advice';
+import { wikiListAnswer } from '../../wiki-lists';
 import { relatedTitles, wikiArchiveNotesFor } from '../../wiki-archive';
 import { checkWikiCitations, unverifiedReply } from '../../wiki-reply';
 
@@ -78,6 +79,8 @@ export async function POST(request: Request) {
   }
   const rosterAnswer = !compound && npcRosterAnswer(latest);
   if (rosterAnswer) return new Response(rosterAnswer);
+  const listAnswer = !compound && await wikiListAnswer(messages);
+  if (listAnswer) return new Response(listAnswer);
 
   const wikiMatch = wikiNotesFor(lookupMessages);
   const cropMatch = !wikiMatch || compound ? cropNotesFor(lookupMessages) : undefined;

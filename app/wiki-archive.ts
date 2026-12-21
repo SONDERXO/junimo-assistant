@@ -37,6 +37,33 @@ async function loadArchive(): Promise<WikiArchive | undefined> {
   }
 }
 
+async function getArchive() {
+  const archive = await (archiveIndex ??= loadArchive());
+  if (!archive) archiveIndex = undefined;
+  return archive;
+}
+
+export async function wikiTableNames(page: string, headings: string[]) {
+  const archive = await getArchive();
+  const passages = archive?.articles.get(searchText(page));
+  if (!archive || !passages) return [];
+
+  // A single table spans multiple passages. Its image column is empty in imported rows.
+  const tables = new Map<string, string[]>();
+  for (const { heading, text } of passages) {
+    if (!headings.includes(heading)) continue;
+    for (const line of text.split('\n')) {
+      const [name, second, third] = line.split(' | ', 3);
+      if (name === 'Image' && second === 'Name') {
+        if (!tables.has(heading)) tables.set(heading, []);
+      } else if (third && archive.articles.has(searchText(name))) {
+        tables.get(heading)?.push(name);
+      }
+    }
+  }
+  return headings.map((heading) => tables.get(heading) ?? []);
+}
+
 function buildSearch(passages: ArticlePassage[]) {
   const index = new MiniSearch<ArticlePassage>({
     fields: ['title', 'heading', 'text'],
@@ -70,11 +97,8 @@ export async function relatedTitles(subjects: string) {
 }
 
 export async function wikiArchiveNotesFor(messages: ChatMessage[], allowRelated: boolean, subjects?: string, suggestedTitle?: string) {
-  const archive = await (archiveIndex ??= loadArchive());
-  if (!archive) {
-    archiveIndex = undefined;
-    return [];
-  }
+  const archive = await getArchive();
+  if (!archive) return [];
 
   const questions = messages.filter(({ role }) => role === 'user');
   const latest = questions.at(-1)?.content.trim() ?? '';

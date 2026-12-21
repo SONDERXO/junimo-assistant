@@ -68,3 +68,38 @@ test('specific questions keep their own answers', async () => {
   assert.match(await ask('Best winter crops?'), /Winter Seeds/i);
   assert.match(await ask('What does the Training Rod cost?'), /25g/i);
 });
+
+function listedNames(answer, count) {
+  const names = [...answer.matchAll(/^\d+\. (.+)$/gm)].map(([, name]) => name);
+  assert.equal(names.length, count, answer);
+  assert.equal(new Set(names).size, count);
+  return names;
+}
+
+test('a weapon list and its continuation contain distinct obtainable weapons', async () => {
+  const question = 'list down 5 weapons';
+  const answer = await ask(question);
+  const first = listedNames(answer, 5);
+  const followUp = await ask(question, answer, 'three more please');
+  const more = listedNames(followUp, 3);
+  const weapons = new Set(['Rusty Sword', 'Steel Smallsword', 'Wooden Blade', 'Carving Knife', 'Iron Dirk',
+    'Wind Spire', 'Femur', 'Wood Club', 'Wood Mallet', 'Slingshot', 'Master Slingshot']);
+  assert.equal(new Set([...first, ...more]).size, 8);
+  for (const name of [...first, ...more]) assert.ok(weapons.has(name), name);
+  const next = listedNames(await ask(question, answer, 'three more please', followUp, 'give me five more weapons'), 5);
+  assert.equal(new Set([...first, ...more, ...next]).size, 13);
+});
+
+test('list requests preserve the category and requested number', async () => {
+  const swords = listedNames(await ask('Can you name three swords?'), 3);
+  assert.ok(swords.every((name) => /sword|saber|blade/i.test(name)));
+  listedNames(await ask('Give me 4 examples of fish'), 4);
+  listedNames(await ask('List down 6 crops in Stardew Valley'), 6);
+  listedNames(await ask('Name 20 villagers'), 20);
+});
+
+test('short lists explain the limit instead of inventing more names', async () => {
+  const response = await ask('List 5 slingshots');
+  assert.deepEqual(listedNames(response, 2), ['Slingshot', 'Master Slingshot']);
+  assert.match(response, /only|found|verify/i);
+});
