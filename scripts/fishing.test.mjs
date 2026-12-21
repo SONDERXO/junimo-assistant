@@ -12,8 +12,9 @@ function can(name, settings, caught = []) {
 test('all 77 guide entries have an icon, a base price and valid fishing windows', () => {
   assert.equal(new Set(fish.map(item => item.name)).size, 77);
   for (const item of fish) {
-    const bytes = readFileSync(new URL('../public/fish/' + item.id + '.webp', import.meta.url));
-    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', item.name);
+    const bytes = readFileSync(new URL('../public/fish/' + item.id + '.png', import.meta.url));
+    assert.equal(bytes.toString('ascii', 1, 4), 'PNG', item.name);
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [48, 48], item.name);
     assert.ok(item.prices[0] > 0 && item.spots.length);
     for (const spot of item.spots) {
       assert.ok(spot.locations.length && spot.seasons.length && spot.hours.length);

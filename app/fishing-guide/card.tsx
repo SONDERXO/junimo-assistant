@@ -38,7 +38,7 @@ export function FishCard({ item, matches, location, caught, favorite, toggle }: 
     <article className={styles.card} aria-label={name}>
       <div className={styles.row}>
         <span className={styles.sprite}>
-          <img width="48" height="48" loading="lazy" src={`/fish/${item.id}.webp`} alt="" />
+          <img width="48" height="48" loading="lazy" src={`/fish/${item.id}.png`} alt="" />
         </span>
         <div>
           <h3>{name}</h3>

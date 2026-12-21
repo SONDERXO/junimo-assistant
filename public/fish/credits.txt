@@ -1,5 +1,7 @@
 Stardew Valley artwork © ConcernedApe.
-Sprites and fishing facts from the English Stardew Valley Wiki, October 2026 archive.
+Original-size PNGs from stardew-valley-data 1.1.1 by Christopher Pezza.
+https://www.npmjs.com/package/stardew-valley-data/v/1.1.1
+Fishing facts from the English Stardew Valley Wiki, October 2026 archive.
 https://stardewvalleywiki.com/Fish
 https://stardewvalleywiki.com/Night_Market
 https://stardewvalleywiki.com/Bundles
