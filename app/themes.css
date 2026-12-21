@@ -1,94 +1,94 @@
 :root, [data-palette="Junimo"] {
-  --field: #b5d46e;
-  --paper: #f1ffd0;
-  --sidebar: #f4ffc9;
-  --ink: #282f19;
-  --muted: #596346;
-  --olive: #788f42;
-  --line: #4e4904;
-  --surface: #fcffed;
-  --panel: #effacb;
-  --strip: #e7f3bf;
-  --accent: #395424;
-  --question: #fff672;
+  --field: #b7d780;
+  --paper: #f6fbdc;
+  --sidebar: #f1f8cf;
+  --ink: #243520;
+  --muted: #405336;
+  --olive: #426634;
+  --line: #304e28;
+  --surface: #ffffef;
+  --panel: #eff6d5;
+  --strip: #e2efbb;
+  --accent: #304e28;
+  --question: #ffe69b;
 }
 
 [data-palette="Spring"] {
-  --field: #f3bfc9;
-  --paper: #fff0ed;
-  --sidebar: #ffe3e7;
-  --ink: #482a39;
-  --muted: #784559;
-  --olive: #994965;
-  --line: #763550;
-  --surface: #fff9f4;
-  --panel: #ffe5e8;
-  --strip: #fbd4dd;
-  --accent: #77334e;
-  --question: #fdd1de;
+  --field: #f2c3ce;
+  --paper: #fff7ed;
+  --sidebar: #ffece8;
+  --ink: #422d38;
+  --muted: #664052;
+  --olive: #395f49;
+  --line: #314f40;
+  --surface: #fffbf5;
+  --panel: #fde9e6;
+  --strip: #f8d9df;
+  --accent: #2b503e;
+  --question: #d6ecd2;
 }
 
 [data-palette="Summer"] {
-  --field: #f3d370;
-  --paper: #fff6d7;
-  --sidebar: #fff0bc;
-  --ink: #443214;
-  --muted: #72532a;
-  --olive: #805514;
-  --line: #604014;
-  --surface: #fffbef;
-  --panel: #fff0c1;
-  --strip: #f8e3a3;
-  --accent: #694310;
-  --question: #ffe498;
+  --field: #f6d879;
+  --paper: #fff9df;
+  --sidebar: #fff2c8;
+  --ink: #263d38;
+  --muted: #435334;
+  --olive: #15615e;
+  --line: #164946;
+  --surface: #fffdf1;
+  --panel: #fff2c4;
+  --strip: #f9e6aa;
+  --accent: #104946;
+  --question: #c3ebd9;
 }
 
 [data-palette="Autumn"] {
-  --field: #e6a36c;
-  --paper: #ffebd2;
-  --sidebar: #ffdcb9;
-  --ink: #44281b;
-  --muted: #77412a;
-  --olive: #934221;
-  --line: #693019;
-  --surface: #fff5e7;
-  --panel: #ffe2c6;
-  --strip: #f6ccaa;
-  --accent: #753619;
-  --question: #ffc594;
+  --field: #e9ad7b;
+  --paper: #fff0db;
+  --sidebar: #ffe4c7;
+  --ink: #41271f;
+  --muted: #603322;
+  --olive: #803f2c;
+  --line: #582b24;
+  --surface: #fff8ea;
+  --panel: #fbe4cd;
+  --strip: #f5d1ae;
+  --accent: #622e23;
+  --question: #fbd39d;
 }
 
 [data-palette="Winter"] {
-  --field: #a9cee7;
-  --paper: #eaf7ff;
-  --sidebar: #d9efff;
-  --ink: #1b344b;
-  --muted: #415f76;
-  --olive: #396689;
-  --line: #214e70;
-  --surface: #f6fbff;
-  --panel: #dceefa;
-  --strip: #cce4f6;
-  --accent: #265372;
-  --question: #c1e4fc;
+  --field: #b9d8eb;
+  --paper: #f3f8ff;
+  --sidebar: #e1f0fc;
+  --ink: #252e4c;
+  --muted: #40486b;
+  --olive: #485486;
+  --line: #353d66;
+  --surface: #fafbff;
+  --panel: #e5eefb;
+  --strip: #d6e4f7;
+  --accent: #353d66;
+  --question: #e1def8;
 }
 
 [data-palette="Midnight"] {
-  --field: #192d32;
-  --paper: #284248;
-  --sidebar: #20383e;
-  --ink: #f7f2da;
-  --muted: #c3d9d4;
-  --olive: #abdca4;
-  --line: #c0e7b6;
-  --surface: #253d43;
-  --panel: #304b50;
-  --strip: #38565b;
-  --accent: #c0e7b6;
-  --question: #475668;
+  --field: #182439;
+  --paper: #2b3952;
+  --sidebar: #202f47;
+  --ink: #fff6dc;
+  --muted: #d2dced;
+  --olive: #f3d28a;
+  --line: #ffe5a8;
+  --surface: #25334a;
+  --panel: #303f58;
+  --strip: #394962;
+  --accent: #ffe5a8;
+  --question: #445273;
 }
 
-[data-palette]:not([data-palette="Junimo"]) {
+:root, [data-palette] {
   --theme-strip: var(--strip);
   --theme-panel: var(--panel);
   --theme-accent: var(--accent);
@@ -109,9 +109,11 @@
   --heart-empty: var(--surface);
 }
 
-[data-junimo="Green"] { --sprite-filter: none; }
-[data-junimo="Gold"] { --sprite-filter: hue-rotate(-66deg) brightness(1.15); }
-[data-junimo="Rose"] { --sprite-filter: hue-rotate(-124deg); }
-[data-junimo="Blue"] { --sprite-filter: hue-rotate(110deg); }
-[data-junimo="Lilac"] { --sprite-filter: hue-rotate(150deg); }
-.junimo { filter: var(--sprite-filter, none); }
+[data-junimo="Meadow"] { --sprite: url("/junimo.png"); }
+[data-junimo="Strawberry"] { --sprite: var(--sprite-Strawberry, url("/junimo.png")); }
+[data-junimo="Honey"] { --sprite: var(--sprite-Honey, url("/junimo.png")); }
+[data-junimo="Tangerine"] { --sprite: var(--sprite-Tangerine, url("/junimo.png")); }
+[data-junimo="Sky"] { --sprite: var(--sprite-Sky, url("/junimo.png")); }
+[data-junimo="Lavender"] { --sprite: var(--sprite-Lavender, url("/junimo.png")); }
+[data-junimo="Mint"] { --sprite: var(--sprite-Mint, url("/junimo.png")); }
+[data-junimo="Cherry"] { --sprite: var(--sprite-Cherry, url("/junimo.png")); }

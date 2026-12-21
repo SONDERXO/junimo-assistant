@@ -1,4 +1,8 @@
 const shapes = {
+  palette: <>
+    <path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3A2.2 2.2 0 0 1 16 14h2a3 3 0 0 0 3-3c0-4.5-4.5-8-9-8Z" />
+    <path d="M7 12h.1M9 8h.1M13 7h.1M17 10h.1" strokeWidth="2.6" />
+  </>,
   fish: <><path d="M6 12c4-8 13-7 16 0-3 7-12 8-16 0Zm0 0-4-5v10l4-5Zm8-6c-3 3-3 9 0 12" /><circle cx="17" cy="11" r=".6" /></>,
   menu: <path d="M3 6h18M3 12h18M3 18h18" />,
   collapse: <path d="M3 6h12M3 12h8M3 18h12m6-11-5 5 5 5" />,

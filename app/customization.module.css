@@ -15,8 +15,9 @@ main.page {
 }
 .palettes, .colors { display: grid; gap: 10px; }
 .palettes { grid-template-columns: repeat(3, 1fr); margin-bottom: 24px; }
-.colors { grid-template-columns: repeat(5, 1fr); }
+.colors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .controls button {
+  position: relative;
   display: grid;
   justify-items: center;
   gap: 6px;
@@ -27,12 +28,35 @@ main.page {
 }
 .controls button:hover { background: var(--strip); }
 .controls button[aria-pressed="true"] { border-color: var(--accent); font-weight: 600; }
-.palettes span { display: flex; width: 85%; height: 30px; border-radius: 6px; overflow: hidden; }
+.palettes span { display: flex; width: 92%; height: 34px; border-radius: 6px; overflow: hidden; }
 .palettes i { flex: 1; background: var(--field); }
 .palettes i:nth-child(2) { background: var(--sidebar); }
 .palettes i:nth-child(3) { background: var(--olive); }
 .palettes i:last-child { background: var(--ink); }
-.colors span { width: 36px; }
+.colors span { width: 51px; }
+.controls button[aria-pressed="true"]::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--accent);
+}
+
+.controls button[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  right: 0;
+  width: 12px;
+  height: 10px;
+  background: var(--paper);
+  clip-path: polygon(0 40%, 33% 40%, 33% 60%, 50% 60%, 50% 40%, 67% 40%, 67% 20%, 83% 20%, 83% 0, 100% 0, 100% 40%, 83% 40%, 83% 60%, 67% 60%, 67% 80%, 50% 80%, 50% 100%, 33% 100%, 33% 80%, 17% 80%, 17% 60%, 0 60%);
+}
+.tip { color: var(--muted); margin: 14px 0 0; }
+.tip strong { color: var(--accent); }
 .preview { display: flex; flex-direction: column; }
 .sample {
   display: flex;
@@ -47,14 +71,17 @@ main.page {
   padding-bottom: 18px;
 }
 .sample div { width: 100%; padding: 8px 14px; background: var(--sidebar); font: 24px 'Jersey 15', sans-serif; }
-.sample span { margin-top: auto; width: 56px; }
+.sample span { margin-top: auto; width: 68px; }
 .sample strong { font-size: 1.3rem; font-weight: 500; }
 .sample b { padding: 6px 12px; border-radius: 8px; background: var(--olive); color: var(--paper); font-weight: 600; }
 .sample p { margin: auto 0 0; width: 86%; background: var(--paper); color: var(--muted); padding: 10px 12px; border-radius: 14px; }
 .footer { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
 .footer > button { min-height: 44px; border: 0; background: transparent; text-decoration: underline; }
 .footer span { margin-left: auto; }
-@container (max-width: 740px) {
+@container (max-width: 900px) {
+  .colors button { font-size: .88rem; }
+}
+@container (max-width: 800px) {
   .layout { grid-template-columns: 1fr; gap: 14px; }
   .sample { display: grid; grid-template-columns: auto 1fr; padding: 0 12px 12px; }
   .sample div, .sample p { grid-column: 1 / -1; width: auto; }
@@ -65,9 +92,10 @@ main.page {
   .footer { justify-content: space-between; gap: 4px; }
   .footer span { order: 1; width: 100%; text-align: end; }
 }
-@container (max-width: 430px) {
+@container (max-width: 455px) {
+  .colors { grid-template-columns: repeat(2, 1fr); }
   .colors, .palettes { gap: 4px; }
   .controls button { font-size: .85rem; padding-inline: 1px; }
-  .colors span { width: 29px; }
+  .colors span { width: 38px; }
   .page header h1 { font-size: 1.75rem; }
 }

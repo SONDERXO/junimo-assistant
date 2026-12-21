@@ -7,7 +7,7 @@ import type { ChatMessage } from './chat-message';
 import { createReplyProgress, readReply } from './chat-reply';
 import type { ReplyProgress } from './chat-reply';
 import { ReplyContent } from './reply-content';
-import { Customization, PaletteIcon, useAppearance } from './customization';
+import { Customization, useAppearance } from './customization';
 import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
@@ -323,7 +323,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               setSidebarPreview(false);
               setSidebarPinned(false);
             }}>
-            <PaletteIcon />Customization
+            <Icon name="palette" />Customization
           </button>
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
             activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}

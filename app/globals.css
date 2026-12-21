@@ -283,7 +283,7 @@ h1 { margin: 0; line-height: 1.15; letter-spacing: -.035em; }
   width: clamp(38px, 4vw, 66px);
   aspect-ratio: 629 / 518;
   /* Frame the opaque artwork within the original transparent PNG. */
-  background: url('/junimo.png') 46.667% 38.889% / 188.235% auto no-repeat;
+  background: var(--sprite, url('/junimo.png')) 46.667% 38.889% / 188.235% auto no-repeat;
   image-rendering: pixelated;
 }
 .home-greeting { min-width: 0; text-wrap: balance; }
@@ -330,7 +330,7 @@ h1 { margin: 0; line-height: 1.15; letter-spacing: -.035em; }
 }
 input::placeholder { color: var(--muted); }
 .composer input:focus { outline: none; }
-.composer input::placeholder { color: color-mix(in srgb, var(--muted) 68%, transparent); }
+.composer input::placeholder { color: color-mix(in srgb, var(--muted) 86%, var(--paper)); }
 .send {
   display: grid;
   place-items: center;

@@ -1,10 +1,17 @@
-import { useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { colors, loadSprites } from './junimo-colors';
 import styles from './customization.module.css';
 
 const palettes = ['Junimo', 'Spring', 'Summer', 'Autumn', 'Winter', 'Midnight'] as const;
-const colors = ['Green', 'Gold', 'Rose', 'Blue', 'Lilac'] as const;
+const recommended = {
+  Junimo: 'Meadow', Spring: 'Strawberry', Summer: 'Mint',
+  Autumn: 'Tangerine', Winter: 'Lavender', Midnight: 'Honey',
+} as const;
+const legacy = new Map<string, typeof colors[number]>([
+  ['Green', 'Meadow'], ['Gold', 'Honey'], ['Rose', 'Strawberry'], ['Blue', 'Sky'], ['Lilac', 'Lavender'],
+]);
 type Appearance = { palette: typeof palettes[number]; color: typeof colors[number] };
-const defaults: Appearance = { palette: 'Junimo', color: 'Green' };
+const defaults: Appearance = { palette: 'Junimo', color: 'Meadow' };
 const key = 'junimo.appearance.v1';
 
 function apply({ palette, color }: Appearance) {
@@ -14,12 +21,15 @@ function apply({ palette, color }: Appearance) {
 
 export function useAppearance() {
   const [saved, setSaved] = useState(defaults);
+  useEffect(loadSprites, []);
   useLayoutEffect(() => {
     try {
       const value = JSON.parse(localStorage.getItem(key) ?? 'null');
-      if (palettes.includes(value?.palette) && colors.includes(value?.color)) {
-        apply(value);
-        setSaved(value);
+      const color = legacy.get(value?.color) ?? value?.color;
+      if (palettes.includes(value?.palette) && colors.includes(color)) {
+        const restored = { palette: value.palette, color };
+        apply(restored);
+        setSaved(restored);
       }
     } catch {
       // Invalid or inaccessible preferences leave the default theme in place.
@@ -39,7 +49,7 @@ export function useAppearance() {
   return { saved, save };
 }
 
-export function PaletteIcon() {
+function PaletteIcon() {
   return (
     <svg className="icon" viewBox="0 0 16 16" aria-hidden="true" shapeRendering="crispEdges">
       <path fill="currentColor" d="M5 1h6v1h2v2h2v6h-2v1H9v2h1v2H5v-1H3v-2H1V5h1V3h3Z" />
@@ -88,6 +98,7 @@ export function Customization({ saved, save, onBack }: ReturnType<typeof useAppe
               </button>
             ))}
           </div>
+          <p className={styles.tip}><strong>{recommended[draft.palette]}</strong> pairs well with {draft.palette}.</p>
         </div>
         <section className={styles.preview}>
           <h2>Live preview</h2>
