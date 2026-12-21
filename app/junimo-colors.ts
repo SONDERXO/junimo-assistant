@@ -44,8 +44,8 @@ export function loadSprites() {
       const palette: Record<string, number> = {
         0: shadow, 1: base, 2: light, p: 0xf8bbd0, P: 0xf48fb1,
         L: color === 'Meadow' ? 0x8bc34a : light,
-        A: dark ? 0xc1c1c1 : 0, // Arms, feet and stem
-        '#': dark ? 0x858585 : 0,
+        A: dark ? light : 0, // Match the limbs and stem to the sprite's highlights.
+        '#': 0,
         e: 0, // Eyes
       };
       for (const [y, row] of sprite.entries()) {
