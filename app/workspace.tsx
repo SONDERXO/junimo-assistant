@@ -59,6 +59,32 @@ function LiveReply({ progress }: { progress: ReplyProgress }) {
   return text ? <ReplyContent text={text} typing /> : <ReplyLoading />;
 }
 
+function DevelopmentNotice() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const key = 'junimo-assistant.development-notice';
+    try {
+      if (localStorage.getItem(key)) return;
+      const returning = readChats().length > 0;
+      localStorage.setItem(key, 'seen');
+      if (!returning) setVisible(true);
+    } catch {
+      // Skip the notice if we can't remember that it was shown.
+    }
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <aside className="development-notice" aria-label="Development notice">
+      Junimo Chat is still in development. You may run into bugs or get incorrect answers.
+      <button type="button" aria-label="Dismiss development notice" onClick={() => setVisible(false)}>
+        <Icon name="close" />
+      </button>
+    </aside>
+  );
+}
+
 export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceView }) {
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [sidebarPreview, setSidebarPreview] = useState(false);
@@ -440,6 +466,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             <button type="button" onClick={() => setView('gifts')}><Icon name="mail" />Gift Tracker</button>
             <button type="button" onClick={() => setView('fishing')}><Icon name="fish" />Fishing Guide</button>
           </div>
+          <DevelopmentNotice />
         </main>
       )}
     </div>

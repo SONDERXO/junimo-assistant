@@ -287,6 +287,28 @@ h1 { margin: 0; line-height: 1.15; letter-spacing: -.035em; }
   background: var(--sprite, url('/junimo.png')) 46.667% 38.889% / 188.235% auto no-repeat;
   image-rendering: pixelated;
 }
+.development-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(100%, 460px);
+  margin-top: 20px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 14px;
+  background: var(--field);
+  font-size: 16px;
+  line-height: 1.35;
+}
+.development-notice button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.development-notice button:hover { background: var(--paper); }
+.development-notice svg { width: 18px; height: 18px; }
 .home-greeting { min-width: 0; text-wrap: balance; }
 .home-junimo { position: relative; display: grid; flex: none; }
 .home-junimo .junimo { position: relative; }
