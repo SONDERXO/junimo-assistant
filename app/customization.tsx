@@ -1,18 +1,14 @@
 import { useLayoutEffect, useState } from 'react';
 import { colors, loadSprites } from './junimo-colors';
+import { appearanceKey, palettes } from './appearance';
 import styles from './customization.module.css';
 
-const palettes = ['Junimo', 'Spring', 'Summer', 'Autumn', 'Winter', 'Midnight'] as const;
 const recommended = {
   Junimo: 'Meadow', Spring: 'Strawberry', Summer: 'Mint',
   Autumn: 'Tangerine', Winter: 'Lavender', Midnight: 'Honey',
 } as const;
-const legacy = new Map<string, typeof colors[number]>([
-  ['Green', 'Meadow'], ['Gold', 'Honey'], ['Rose', 'Strawberry'], ['Blue', 'Sky'], ['Lilac', 'Lavender'],
-]);
 type Appearance = { palette: typeof palettes[number]; color: typeof colors[number] };
 const defaults: Appearance = { palette: 'Junimo', color: 'Meadow' };
-const key = 'junimo.appearance.v1';
 
 function apply({ palette, color }: Appearance) {
   document.documentElement.dataset.palette = palette;
@@ -23,22 +19,15 @@ export function useAppearance() {
   const [saved, setSaved] = useState(defaults);
   useLayoutEffect(loadSprites, []);
   useLayoutEffect(() => {
-    try {
-      const value = JSON.parse(localStorage.getItem(key) ?? 'null');
-      const color = legacy.get(value?.color) ?? value?.color;
-      if (palettes.includes(value?.palette) && colors.includes(color)) {
-        const restored = { palette: value.palette, color };
-        apply(restored);
-        setSaved(restored);
-      }
-    } catch {
-      // Invalid or inaccessible preferences leave the default theme in place.
-    }
+    const { palette, junimo } = document.documentElement.dataset;
+    const savedPalette = palettes.find(value => value === palette);
+    const color = colors.find(value => value === junimo);
+    if (savedPalette && color) setSaved({ palette: savedPalette, color });
   }, []);
 
   function save(next: Appearance) {
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      localStorage.setItem(appearanceKey, JSON.stringify(next));
     } catch {
       return false;
     }
