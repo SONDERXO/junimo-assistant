@@ -8,6 +8,7 @@ import { wikiNotesFor } from '../../wiki-notes';
 import { adviceFor } from '../../wiki-advice';
 import { wikiListAnswer } from '../../wiki-lists';
 import { qiOrderFor } from '../../qi-orders';
+import { buildingAnswer } from '../../archive-answers';
 import { relatedTitles, wikiArchiveNotesFor } from '../../wiki-archive';
 import { checkWikiCitations, unverifiedReply } from '../../wiki-reply';
 
@@ -78,12 +79,16 @@ export async function POST(request: Request) {
       ? 'I have references for the base game, but I couldn’t verify this detail for Stardew Valley Expanded.'
       : 'Which mod and version are you using? My wiki references cover the base game.');
   }
+  // Search the whole archive even when a catalog can answer directly.
+  const archiveNotes = await wikiArchiveNotesFor(lookupMessages);
+  const building = !agreed && buildingAnswer(messages, archiveNotes);
+  if (building) return new Response(building);
   const rosterAnswer = !compound && npcRosterAnswer(latest);
   if (rosterAnswer) return new Response(rosterAnswer);
   const listAnswer = !compound && await wikiListAnswer(messages);
   if (listAnswer) return new Response(listAnswer);
 
-  const order = qiOrderFor(messages);
+  const order = qiOrderFor(messages, archiveNotes);
   if (order?.answer && !compound) return new Response(order.answer);
   const wikiMatch = wikiNotesFor(lookupMessages);
   const cropMatch = !wikiMatch || compound ? cropNotesFor(lookupMessages) : undefined;
@@ -113,10 +118,7 @@ export async function POST(request: Request) {
       ? 'Continue the previous topic with a different practical step from the numbered notes.'
       : 'Give me one specific action I can take. Include a relevant requirement if needed. Answer in at most two sentences, then stop.';
   }
-  const archiveNotes = await wikiArchiveNotesFor(lookupMessages, !starterNotes.length || compound, advice?.subjects);
-  let notes = (order || starterNotes[0]?.id === 'farm-maps'
-    ? [...starterNotes, ...archiveNotes]
-    : [...archiveNotes, ...starterNotes, ...(advice?.notes ?? [])]).slice(0, 3);
+  let notes = [...starterNotes, ...archiveNotes, ...(advice?.notes ?? [])].slice(0, 4);
   function clarify() {
     if (advice) {
       return new Response('I’m missing a detail. Which item, location, or step are you working on?');
@@ -166,7 +168,7 @@ export async function POST(request: Request) {
         temperature: 0,
       });
       if (!title.trim() || /^none$/i.test(title.trim())) return clarify();
-      notes = await wikiArchiveNotesFor(lookupMessages, true, advice?.subjects, title.trim());
+      notes = await wikiArchiveNotesFor(lookupMessages, title.trim());
       if (!notes.length) return clarify();
     }
     const passages = notes.map(({ title, text }, index) =>

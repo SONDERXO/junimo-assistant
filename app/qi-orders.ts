@@ -2,6 +2,7 @@ import type { ChatMessage } from './chat-message';
 import fish from './fishing-guide/fish.json';
 import { searchText } from './wiki-notes';
 import { wikiPage } from './wiki-reply';
+import type { WikiNote } from './wiki-reply';
 
 // https://stardewvalleywiki.com/Quests#List_of_Mr._Qi.27s_Special_Orders
 // https://stardewvalleywiki.com/Qi%27s_Walnut_Room
@@ -33,16 +34,22 @@ const followUps = [
   /^(?:what do i get|how long (?:do i have|does it take)|how much time do i have|do i need rain|tell me more|where are they|where exactly|yes|sure|please)$/,
 ];
 
-export function qiOrderFor(messages: ChatMessage[]) {
+export function qiOrderFor(messages: ChatMessage[], archive: WikiNote[]) {
   const turns = messages.filter(message => message.role === 'user').map(message => question(message.content)).reverse();
   const query = turns[0];
   const subject = turns.find(turn => !followUps.some(pattern => pattern.test(turn)));
   if (!subject) return;
   const named = orders.filter(order => ` ${subject} `.includes(` ${searchText(order.name)} `));
   if (named.length !== 1) return;
-  const order = named[0];
+  const [order] = named;
+  const row = archive.filter(note => /Special Orders/.test(note.title))
+    .flatMap(note => note.text.split('\n')).find(line => line.startsWith(order.name + ' | '))?.split(' | ');
+  // Only read complete rows from the five-column Qi board.
+  const complete = row?.length === 5 && /^\d+ days$/.test(row[2]) && /^\d+$/.test(row[4]);
+  const days = complete ? parseInt(row[2], 10) : order.days;
+  const gems = complete ? Number(row[4]) : order.gems;
   const isFamily = order.name === 'Extended Family';
-  const summary = `**${order.name}** is a special order from Mr. Qi. ${order.goal} You have up to **${order.days} days** to earn **${order.gems} Qi Gems**.`;
+  const summary = `**${order.name}** is a special order from Mr. Qi. ${order.goal} You have up to **${days} days** to earn **${gems} Qi Gems**.`;
   const detail = isFamily ? `${fishing}\n\n${spots}` : '';
   const notes = [{ id: 'qi-order', title: order.name, url: wikiPage("Qi's Walnut Room"),
     text: [summary, unlock, detail].filter(Boolean).join('\n') }];
@@ -51,7 +58,7 @@ export function qiOrderFor(messages: ChatMessage[]) {
   if (/\b(?:start|accept|unlock|where (?:do|can) i get)\b/.test(query)) {
     answer = `${unlock} Choose **${order.name}** when it appears.`;
   } else if (/\b(?:reward|deadline|time limit|what do i get|how long|how much time)\b/.test(query)) {
-    answer = `Complete **${order.name}** within ${order.days} days for **${order.gems} Qi Gems**.`;
+    answer = `Complete **${order.name}** within ${days} days for **${gems} Qi Gems**.`;
   } else if (isFamily && /\b(?:rain|weather|season|level|requirements)\b/.test(query)) {
     answer = fishing;
   } else if (isFamily && /\b(?:where|catch|fish|locations?|complete|finish|ones|tell me more|yes|sure|please)\b/.test(query)) {
