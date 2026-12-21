@@ -24,7 +24,7 @@ export function Preferences({ person }: { person: typeof villagers[number] }) {
       {tiers.map(tier => {
         const [rule, ...items] = person[tier];
         return (
-          <section key={tier}>
+          <section key={tier} data-tier={tier}>
             <h3>{tier}</h3>
             {items.length > 0 && <p>{items.join(' · ')}</p>}
             <details>

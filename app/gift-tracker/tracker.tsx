@@ -1,13 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from '../icons';
-import { birthdays, readTracker, seasons, week } from './calendar';
+import { birthdays, progress, readTracker, seasons } from './calendar';
+import { featuredGifts } from './featured';
 import { Preferences } from './preferences';
 import villagers from './villagers.json';
 import styles from './tracker.module.css';
 
 const storageKey = 'junimo.gifts.v1';
+
+const filters = ['All', 'Favorites', 'Birthdays', 'Gifts remaining'] as const;
+const seasonIcons = { Spring: 'sprout', Summer: 'sun', Fall: 'leaf', Winter: 'snow' } as const;
 
 function toggle(values: string[], value: string) {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];
@@ -21,12 +25,23 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
   });
   const [saveFailed, setSaveFailed] = useState(false);
   const [search, setSearch] = useState('');
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [filter, setFilter] = useState<typeof filters[number]>('All');
+  const directory = useRef<HTMLDivElement>(null);
   const { year, season, day, checks, favorites } = tracker;
-  const currentWeek = week(year, season, day);
-  const upcoming = birthdays(villagers, season, day, year).slice(0, 3);
-  const matches = villagers.filter(({ name }) =>
-    (!onlyFavorites || favorites.includes(name)) && name.toLowerCase().includes(search.trim().toLowerCase()));
+  const calendar = birthdays(villagers, season, day, year);
+  const people = filter === 'Birthdays' ? calendar : villagers;
+  const matches = people.filter(person => {
+    if (filter === 'Favorites' && !favorites.includes(person.name)) return false;
+    if (filter === 'Gifts remaining' && !progress(person, tracker).remaining) return false;
+    return person.name.toLowerCase().includes(search.trim().toLowerCase());
+  });
+
+  function browse(next: typeof filter, query: string) {
+    setFilter(next);
+    setSearch(query);
+    const start = directory.current;
+    if (start && start.getBoundingClientRect().top < 0) start.scrollIntoView();
+  }
 
   function update(change: Partial<typeof tracker>) {
     const next = { ...tracker, ...change };
@@ -47,8 +62,8 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
       </header>
       {saveFailed && <p role="alert">This browser couldn’t save your changes. They’ll be lost when you leave Gift Tracker.</p>}
       <section className={styles.panel} aria-label="In-game calendar">
-        <div className={styles.date}>
-          <h2><Icon name="calendar" />In-game date</h2>
+        <div className={styles.date} data-season={season}>
+          <h2><Icon name={seasonIcons[season]} />In-game date</h2>
           <div className={styles.year}>
             <button type="button" aria-label="Previous year" disabled={year === 1} onClick={() => update({ year: year - 1 })}>−</button>
             Year {year}
@@ -63,31 +78,31 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
         </div>
         <h2>Upcoming birthdays</h2>
         <div className={styles.birthdays}>
-          {upcoming.map(person => (
-            <button type="button" key={person.name} onClick={() => {
-              setSearch(person.name);
-              setOnlyFavorites(false);
-            }}>
-              <strong>{person.name}</strong>
-              {person.season} {person.day}
-              <span>{person.days === 0 ? 'Today!' : person.days === 1 ? 'Tomorrow' : `In ${person.days} days`}</span>
+          {calendar.slice(0, 3).map(person => (
+            <button type="button" key={person.name} data-today={person.days === 0}
+              onClick={() => browse('All', person.name)}>
+              <img src={`/gifts/${person.name}.webp`} width="48" height="48" alt="" />
+              <span><strong>{person.name}</strong>{person.season} {person.day}</span>
+              <small>{person.days === 0 ? 'Today!' : person.days === 1 ? 'Tomorrow' : `In ${person.days} days`}</small>
             </button>
           ))}
         </div>
       </section>
+      <div ref={directory} />
       <div className={styles.tools}>
         <label><Icon name="search" /><input type="search" aria-label="Search villagers" placeholder="Search villagers"
-          value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <button type="button" aria-pressed={onlyFavorites} onClick={() => setOnlyFavorites(!onlyFavorites)}>
-          ★ Favorites ({favorites.length})
-        </button>
+          value={search} onChange={event => browse(filter, event.target.value)} /></label>
+        <div role="group" aria-label="Villager filters">
+          {filters.map(option => (
+            <button type="button" key={option} aria-pressed={filter === option} onClick={() => browse(option, search)}>
+              {option}{option === 'Favorites' && ` (${favorites.length})`}
+            </button>
+          ))}
+        </div>
       </div>
       <div className={styles.heading}>
-        <h2>{onlyFavorites ? 'Favorites' : 'Villagers'} ({matches.length})</h2>
-        {(search || onlyFavorites) && <button type="button" onClick={() => {
-          setSearch('');
-          setOnlyFavorites(false);
-        }}>Show all</button>}
+        <h2 aria-live="polite">{filter === 'All' ? 'Villagers' : filter} ({matches.length})</h2>
+        {(search || filter !== 'All') && <button type="button" onClick={() => browse('All', '')}>Show all</button>}
       </div>
       <details className={styles.rules}>
         <summary>Two gifts per week · Resets Sunday</summary>
@@ -96,27 +111,35 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
         <p>Change the in-game date above to switch weeks. Your checks and favorites stay in this browser.
           Gift preferences cover the base game in version 1.6.</p>
       </details>
-      {!matches.length && <p role="status">{onlyFavorites && !favorites.length
-        ? 'Star a villager to add them to your favorites.' : 'No villagers match your search.'}</p>}
+      {!matches.length && <p role="status">{filter === 'Favorites' && !favorites.length
+        ? 'Star a villager to add them to your favorites.' : search ? 'No villagers match your search.' : 'All weekly gifts are checked off.'}</p>}
       <div className={styles.grid}>
         {matches.map(person => {
           const { name } = person;
           const favorite = favorites.includes(name);
-          const unavailable = name === 'Kent' && year === 1;
-          const today = !unavailable && person.season === season && person.day === day;
-          const prefix = currentWeek + '-' + name + '-';
-          const bonus = checks.includes(prefix + '3') ||
-            (today && checks.includes(prefix + '1') && checks.includes(prefix + '2'));
+          const { unavailable, today, prefix, bonus, given } = progress(person, tracker);
           return (
-            <article className={styles.card} key={name}>
+            <article className={styles.card} key={name} data-today={today}>
               <div className={styles.heading}>
-                <h2>{name}</h2>
-                <span>{today ? 'Birthday today!' : person.season + ' ' + person.day}</span>
+                <img className={styles.portrait} data-season={person.season} src={`/gifts/${name}.webp`}
+                  width="64" height="64" loading="lazy" alt="" />
+                <div>
+                  <h2>{name}</h2>
+                  <span><Icon name={seasonIcons[person.season]} />
+                    {today ? 'Birthday today!' : person.season + ' ' + person.day}
+                  </span>
+                </div>
                 <button type="button" aria-label={`Favorite ${name}`} aria-pressed={favorite}
                   onClick={() => update({ favorites: toggle(favorites, name) })}>{favorite ? '★' : '☆'}</button>
               </div>
-              <p><strong>Loves</strong> {person.Love.slice(1, 3).join(' · ')}</p>
+              <div className={styles.loves}>
+                <strong>Loves</strong>
+                {featuredGifts(person).map(gift => (
+                  <span key={gift.name}><img src={`/gifts/${gift.icon}.webp`} width="26" height="26" loading="lazy" alt="" />{gift.name}</span>
+                ))}
+              </div>
               {unavailable ? <p>Available from Year 2</p> : <div className={styles.boxes}>
+                <strong data-complete={given === 2}>{given}/2 this week</strong>
                 {(bonus ? [1, 2, 3] : [1, 2]).map(slot => {
                   const label = slot === 3 ? 'Birthday' : 'Gift ' + slot;
                   return (

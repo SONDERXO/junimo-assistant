@@ -24,6 +24,18 @@ export function birthdays<T extends DateInSeason & { name: string }>(
   }).sort((a, b) => a.days - b.days);
 }
 
+export function progress(person: DateInSeason & { name: string }, tracker: Omit<Tracker, 'favorites'>) {
+  const { year, season, day, checks } = tracker;
+  const unavailable = person.name === 'Kent' && year === 1;
+  const today = !unavailable && person.season === season && person.day === day;
+  const prefix = week(year, season, day) + '-' + person.name + '-';
+  const given = [1, 2].filter(slot => checks.includes(prefix + slot)).length;
+  const birthdayGiven = checks.includes(prefix + '3');
+  const bonus = birthdayGiven || (today && given === 2);
+  const remaining = !unavailable && (given < 2 || (today && !birthdayGiven));
+  return { unavailable, today, prefix, given, bonus, remaining };
+}
+
 function strings(value: unknown) {
   return Array.isArray(value) && value.every(entry => typeof entry === 'string');
 }

@@ -1,7 +1,9 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import villagers from '../app/gift-tracker/villagers.json' with { type: 'json' };
-import { week, birthdays, readTracker } from '../app/gift-tracker/calendar.ts';
+import { week, birthdays, readTracker, progress } from '../app/gift-tracker/calendar.ts';
+import { featuredGifts } from '../app/gift-tracker/featured.ts';
 
 test('all giftable villagers have five explicit tiers and birthdays', () => {
   assert.equal(new Set(villagers.map(v => v.name)).size, 34);
@@ -44,5 +46,30 @@ test('storage accepts valid checks and recovers from invalid data', () => {
   assert.deepEqual(readTracker(JSON.stringify(state)), state);
   for (const raw of ['{', null, JSON.stringify({ ...state, day: 29 }), JSON.stringify({ ...state, checks: 3 })]) {
     assert.equal(readTracker(raw).year, 1);
+  }
+});
+
+test('weekly progress includes a birthday slot only when eligible', () => {
+  const abigail = villagers.find(v => v.name === 'Abigail');
+  const state = { year: 1, season: 'Fall', day: 13, checks: ['9-Abigail-1', '9-Abigail-2'] };
+  assert.equal(progress(abigail, state).remaining, true);
+  assert.equal(progress(abigail, state).bonus, true);
+  state.checks.push('9-Abigail-3');
+  assert.equal(progress(abigail, state).remaining, false);
+  assert.equal(progress(abigail, state).given, 2);
+  assert.equal(progress(abigail, { ...state, day: 12 }).remaining, false);
+  assert.equal(progress(abigail, { ...state, day: 14 }).given, 0);
+  assert.equal(progress(villagers.find(v => v.name === 'Kent'), state).remaining, false);
+});
+
+test('each villager has a local portrait and two illustrated loved gifts', () => {
+  for (const person of villagers) {
+    const gifts = featuredGifts(person);
+    assert.equal(gifts.length, 2);
+    for (const gift of gifts) assert.ok(person.Love.includes(gift.name));
+    for (const file of [person.name, ...gifts.map(gift => gift.icon)]) {
+      const bytes = readFileSync(new URL('../public/gifts/' + file + '.webp', import.meta.url));
+      assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', file);
+    }
   }
 });

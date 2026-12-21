@@ -1,92 +1,166 @@
-.tracker { --content-width: 940px; --deep: #405728; }
-.tracker :is(h1, h2), .date, .year, .tools, .tools label, .heading, .boxes, .boxes label {
+.tracker {
+  --content-width: 1110px;
+  --deep: #395424;
+  --cream: #fcffed;
+  isolation: isolate;
+  container-type: inline-size;
+  color: #2c3e20;
+}
+main.tracker { padding-top: clamp(24px, 5vh, 60px); }
+.tracker :is(h1,h2), .date, .year, .tools, .tools label, .tools div, .heading, .boxes,
+.boxes label, .loves, .loves span, .heading span, .birthdays button {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .tracker h1 :global(.junimo) { width: 46px; }
-.tracker h2, .tracker h3, .tracker p { margin: 0; }
-.tracker h2 { font-size: 1.3rem; font-weight: 600; }
-.tracker h2 svg { width: 1.15em; }
+.tracker :is(h2,h3,p) { margin: 0; }
+.tracker h2 { font-size: 1.25rem; font-weight: 600; }
+.tracker h2 svg { width: 1.1em; }
+.tracker img { image-rendering: pixelated; }
 .tracker p { margin-block: 6px; }
+.tracker :is(button,select,summary,input) { scroll-margin-top: 156px; }
 .panel, .card {
-  border: 1px solid #788f4277;
-  border-radius: 18px;
-  padding: 16px 20px;
-  background: var(--paper);
+  border: 1px solid #77944699;
+  border-radius: 20px;
+  padding: 14px 18px;
+  background: var(--cream);
   box-shadow: 0 3px 0 #41542624;
 }
-.date { flex-wrap: wrap; margin-bottom: 14px; }
-.date h2, .heading h2 { margin-right: auto; }
-.tracker select, .year, .tools label, .tools button, .birthdays button {
-  background: #fcffeb;
-  border: 1px solid #96ab62;
-  border-radius: 11px;
+.panel { background: #effacb; }
+.date { margin-bottom: 10px; }
+.date h2, .heading > :is(div,h2) { margin-right: auto; }
+[data-season='Spring'].portrait { background: #f9dce1; }
+[data-season='Summer'].portrait { background: #ffedb0; }
+[data-season='Fall'].portrait { background: #ffdec1; }
+[data-season='Winter'].portrait { background: #d8ecfa; }
+.date[data-season='Summer'] svg { color: #946006; }
+.date[data-season='Fall'] svg { color: #a14e31; }
+.date[data-season='Winter'] svg { color: #336482; }
+.tracker select, .year, .tools label, .birthdays button {
+  background: var(--cream);
+  border: 1px solid #95ad64;
+  border-radius: 12px;
   font: inherit;
   color: inherit;
   min-height: 42px;
 }
-.tracker select, .tools button { padding: 0 12px; }
+.tracker select, .tools label { padding-inline: 12px; }
 .tracker select:focus, .tools label:focus-within { outline: none; border-color: var(--deep); }
-.year button, .heading button {
+.year button, .heading button, .tools button {
   border: none;
   background: transparent;
   color: var(--deep);
-  min-width: 36px;
-  min-height: 38px;
-  border-radius: 9px;
+  min-width: 38px;
+  min-height: 40px;
+  border-radius: 10px;
+  font-weight: 600;
 }
 .year button, .card .heading button { font-size: 1.45rem; }
-.birthdays, .grid { display: grid; gap: 12px; }
-.birthdays { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
-.birthdays button {
-  display: grid;
-  text-align: left;
-  padding: 10px 14px;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  color: var(--muted);
-  font-size: .93rem;
+.birthdays, .grid { display: grid; gap: 14px; }
+.birthdays { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 6px; }
+.birthdays button { padding: 6px 12px; text-align: left; font-size: .92rem; }
+.birthdays strong { display: block; font-size: 1.12rem; }
+.birthdays small {
+  margin-left: auto;
+  border-radius: 20px;
+  background: #e7f4cc;
+  color: var(--deep);
+  font-size: .88rem;
+  padding: 3px 9px;
 }
-.birthdays strong { font-size: 1.12rem; color: var(--ink); }
-.birthdays span { grid-column: 1 / -1; color: var(--deep); }
-.birthdays button:hover, .year button:hover, .heading button:hover { background: #e0f4a9; }
-.tools { margin-block: 20px 14px; }
-.tools label { min-width: 0; flex: 1; padding-inline: 12px; }
-.tools svg { color: var(--muted); width: 1.2em; }
+.birthdays button[data-today='true'], .card[data-today='true'] { border-color: #ac691b; background: #fff5d7; }
+.birthdays button:hover, .year button:hover, .heading button:hover, .tools button:hover { background: #e0f4a9; }
+.tools {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 12px 0;
+  background: var(--field);
+}
+.tools label { min-width: 0; flex: 1; }
+.tools svg { color: var(--muted); width: 1.15em; }
 .tools input { background: transparent; border: none; outline: none; width: 100%; min-width: 0; }
-.tools button { font-weight: 600; }
-.tools button:hover, .tools button[aria-pressed='true'] { background: var(--deep); color: var(--paper); }
+.tools div { background: #e7f3bf; padding: 3px; border-radius: 13px; gap: 2px; }
+.tools button { padding-inline: 14px; }
+.tools button[aria-pressed='true'] { background: var(--deep); color: var(--cream); }
 .tracker summary { cursor: pointer; color: #374824; font-weight: 500; }
 .rules { margin: 2px 0 14px; }
-.grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; }
+.grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 328px), 1fr)); align-items: start; }
 .card { min-width: 0; overflow-wrap: anywhere; }
-.card .heading span { color: var(--muted); }
-.card .heading button[aria-pressed='true'] { color: #916000; }
-.card strong, .card h3 { color: var(--deep); }
-.boxes { flex-wrap: wrap; gap: 4px 16px; }
-.boxes label { min-height: 40px; cursor: pointer; }
+.card .heading { gap: 13px; }
+.portrait { border-radius: 16px; border: 1px solid #68482222; }
+.heading span { color: var(--muted); gap: 4px; }
+.heading span svg { width: 1em; }
+.card h2 { font-size: 1.44rem; }
+.card .heading button { width: 42px; height: 42px; font-size: 1.65rem; }
+.card .heading button[aria-pressed='true'] { color: #935a00; background: #fff1bb; }
+.loves {
+  margin: 12px 0 6px;
+  background: #f2f7dc;
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+}
+.loves strong { grid-row: span 2; color: #913c49; }
+.loves span { line-height: 1.2; }
+.boxes { flex-wrap: wrap; gap: 4px; font-size: .95rem; }
+.boxes strong { margin-right: auto; color: var(--muted); }
+.boxes strong[data-complete='true'] { color: #286328; }
+.boxes label { min-height: 42px; padding-inline: 6px; border-radius: 9px; cursor: pointer; gap: 5px; }
+.boxes label:hover, .boxes label:has(:checked) { background: #e1f2c0; }
 .boxes input { margin: 0; width: 20px; height: 20px; accent-color: var(--deep); cursor: pointer; }
-.preferences { margin-top: 6px; border-top: 1px solid #788f4266; padding-top: 10px; }
-.preferences section { margin-top: 14px; }
+.preferences { margin-top: 6px; border-top: 1px solid #788f4266; }
+.preferences > summary { padding: 11px 0 3px; }
+.preferences section { margin-top: 14px; border-left: 3px solid var(--tier); padding-left: 10px; }
+.preferences h3 { color: var(--tier); }
+.preferences [data-tier='Love'] { --tier: #983458; }
+.preferences [data-tier='Like'] { --tier: #357037; }
+.preferences [data-tier='Neutral'] { --tier: #486581; }
+.preferences [data-tier='Dislike'] { --tier: #95460e; }
+.preferences [data-tier='Hate'] { --tier: #852c28; }
 .preferences section summary, .preferences > p { font-size: .93rem; color: var(--muted); }
 
-@media (max-width: 700px) {
+@media (max-width: 820px) {
+  main.tracker { padding-top: var(--mobile-nav-height); }
+  .tracker::before {
+    content: '';
+    position: fixed;
+    inset: 0 0 auto;
+    height: 48px;
+    background: var(--field);
+    z-index: 1;
+  }
+  .tools { top: 48px; }
+  .tracker :is(button,select,summary,input) { scroll-margin-top: 190px; }
+}
+@container (max-width: 785px) {
+  .tools { flex-direction: column; align-items: stretch; gap: 6px; }
+  .tools button { flex: auto; padding-inline: 4px; }
+  .birthdays button { flex-direction: column; gap: 2px; text-align: center; padding: 6px 2px; }
+  .birthdays small { margin: 0; }
+  .birthdays, .grid { gap: 8px; }
+}
+@container (max-width: 565px) {
   .tracker h1 :global(.junimo) { width: 34px; }
   .panel, .card { padding: 12px; }
-  .date h2 { width: 100%; }
+  .date h2 { font-size: 0; gap: 0; margin: 0; }
+  .date h2 svg { width: 20px; height: 20px; }
   .date, .year, .birthdays { gap: 4px; }
   .date { justify-content: space-between; }
   .year button { min-width: 27px; padding: 0; }
-  .tracker select, .tools button { padding-inline: 5px; }
-  .birthdays button { grid-template-columns: 1fr; padding: 7px 2px; text-align: center; }
+  .tracker select { padding-inline: 5px; }
   .birthdays strong { font-size: 1rem; }
-  .tools label { padding-inline: 8px; gap: 4px; }
+  .birthdays small { padding: 1px 4px; font-size: .8rem; }
+  .tools div { font-size: .88rem; line-height: 1.1; }
 }
-
-@media (max-width: 360px) {
-  .date h2 { width: auto; font-size: 1rem; }
-  .date select { flex: 1 1 45%; }
-  .tools label svg { display: none; }
-  .tools { font-size: .9rem; }
+@container (max-width: 370px) {
+  .date h2 { display: none; }
+  .date, .tools div { font-size: .8rem; }
+  .tools button { padding-inline: 2px; }
+  .tracker select { padding-inline: 1px; min-width: 0; }
+  .boxes { font-size: .85rem; }
+  .boxes label { padding-inline: 3px; }
 }
