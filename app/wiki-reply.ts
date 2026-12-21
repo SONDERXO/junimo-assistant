@@ -2,7 +2,7 @@ export const wikiOrigin = 'https://stardewvalleywiki.com';
 
 export type WikiNote = { id: string; title: string; text: string; url: string };
 
-export const unverifiedReply = 'I couldn’t verify that from the Stardew Valley Wiki references I have.';
+export const unverifiedReply = 'I couldn’t verify that. What’s the exact wording you see in the game?';
 
 export function wikiPage(title: string) {
   const path = encodeURIComponent(title.replaceAll(' ', '_')).replaceAll('(', '%28').replaceAll(')', '%29');
@@ -48,7 +48,7 @@ export function checkWikiCitations(draft: string, notes: WikiNote[], previousRep
   });
 
   if (!claims.length) return undefined;
-  if (incomplete) lines.push('', 'I couldn’t verify the remaining details from the wiki references I have.');
+  if (incomplete) lines.push('', 'I couldn’t verify the remaining details.');
   const evidence = [...sources].map((number) => ({ number, ...notes[number - 1] }));
   return { answer: lines.join('\n').trim(), claims, evidence };
 }
