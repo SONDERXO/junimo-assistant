@@ -10,7 +10,7 @@
 }
 
 * { box-sizing: border-box; }
-:root:has(.planner-view:not([hidden])) { scrollbar-color: var(--olive) var(--paper); }
+:root:has(.planner-view:not([hidden])), .chat-list { scrollbar-color: var(--olive) var(--paper); }
 :root:has(.conversation) {
   --conversation-footer-fade: 18px;
   --conversation-footer-bottom: max(clamp(8px, 1.5dvh, 16px), env(safe-area-inset-bottom));
@@ -33,6 +33,7 @@ button:disabled { cursor: default; opacity: .65; }
 .icon { display: block; width: 1.5em; height: 1.5em; flex: none; }
 .sidebar-backdrop { display: none; }
 .sidebar-drawer {
+  scrollbar-color: var(--olive) var(--sidebar);
   --sidebar-drawer-gutter: 20px;
   position: fixed;
   z-index: 2;
