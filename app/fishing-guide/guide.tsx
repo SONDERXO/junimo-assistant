@@ -6,6 +6,7 @@ import { FishCard } from './card';
 import catalog from './fish.json';
 import { clock, defaults, locations, searchSpot, readGuide, seasons, times } from './rules';
 import type { Guide } from './rules';
+import { ToolTitle } from '../tool-title';
 import styles from './guide.module.css';
 
 const key = 'junimo.fishing.v1';
@@ -64,7 +65,7 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
   return (
     <main className={`planner-view ${styles.guide}`} aria-labelledby="fishing-title">
       <header className="history-header">
-        <h1 id="fishing-title"><span className="junimo" aria-hidden="true" />Fishing Guide</h1>
+        <ToolTitle tool="fishing" />
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
       </header>
       {failed && <p role="alert">Changes couldn’t be saved and will be lost when you leave this guide.</p>}

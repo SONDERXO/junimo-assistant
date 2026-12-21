@@ -1,0 +1,22 @@
+header h1.title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #395424;
+  font-size: clamp(2rem, 5cqi, 2.75rem);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  text-shadow: none;
+}
+
+.title span {
+  flex: none;
+  width: 48px;
+  aspect-ratio: 1;
+  background-size: contain;
+}
+
+@container (max-width: 560px) {
+  header h1.title { gap: 8px; }
+  .title span { width: 32px; }
+}

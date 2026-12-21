@@ -9,6 +9,7 @@ import { CropIcon } from './crop-icon';
 import { NumberField } from './number-field';
 import { SeedPicker } from './seed-picker';
 import type { AddedSeed } from './seed-picker';
+import { ToolTitle } from '../tool-title';
 import styles from './planner.module.css';
 
 const defaults = { day: '1', budget: '500', tiles: '24' };
@@ -44,10 +45,7 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
   return (
     <main className={`planner-view ${styles.planner}`} data-season={season} hidden={hidden} aria-labelledby="planner-title">
       <header className="history-header">
-        <h1 id="planner-title" className={styles.title}>
-          <span className={styles.titleMark} aria-hidden="true"><span className="junimo" /></span>
-          Crop Planner
-        </h1>
+        <ToolTitle tool="planner" />
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
       </header>
       <div className={styles.seasons} role="group" aria-label="Planting season">

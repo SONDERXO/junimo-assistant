@@ -6,6 +6,7 @@ import { birthdays, progress, readTracker, seasons } from './calendar';
 import { featuredGifts } from './featured';
 import { Preferences } from './preferences';
 import villagers from './villagers.json';
+import { ToolTitle } from '../tool-title';
 import styles from './tracker.module.css';
 
 const storageKey = 'junimo.gifts.v1';
@@ -57,7 +58,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
   return (
     <main className={`planner-view ${styles.tracker}`} aria-labelledby="gift-title">
       <header className="history-header">
-        <h1 id="gift-title"><span className="junimo" aria-hidden="true" />Gift Tracker</h1>
+        <ToolTitle tool="gift" />
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
       </header>
       {saveFailed && <p role="alert">This browser couldn’t save your changes. They’ll be lost when you leave Gift Tracker.</p>}

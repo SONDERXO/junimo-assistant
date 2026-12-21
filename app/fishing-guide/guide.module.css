@@ -9,12 +9,11 @@ main.guide {
   isolation: isolate;
   container-type: inline-size;
 }
-.guide :is(h1,h2), .row, .seasons button, .tools, .tools label, .extras, .extras label {
+.guide h2, .row, .seasons button, .tools, .tools label, .extras, .extras label {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.guide h1 :global(.junimo) { width: 46px; }
 .guide :is(h2,h3,h4,p,dl,dd) { margin: 0; }
 .guide :is(h2,h3) { font-size: 1.32rem; font-weight: 600; }
 .guide :is(button,input,select,summary) { scroll-margin-top: 205px; }
@@ -113,7 +112,6 @@ main.guide {
   .tools button { padding-inline: 4px; }
 }
 @container (max-width: 655px) {
-  .guide h1 :global(.junimo) { width: 34px; }
   .panel, .card { padding: 12px 12px 6px; }
   .seasons button { flex-direction: column; gap: 2px; padding: 5px 1px; font-size: .9rem; }
   .fields { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; font-size: .9rem; }
