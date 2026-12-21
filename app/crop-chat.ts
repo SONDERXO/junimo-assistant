@@ -12,6 +12,8 @@ type CropMatch = { notes: Note[]; answer?: string };
 
 const cropTopic = /\b(?:crops?|seeds?|plant(?:ing)?|harvest(?:ing)?|grow(?:ing)?|farm(?:ing)?)\b/i;
 const followUp = /^(?:and\b|what about\b|how about\b)|\b(?:budget|gold|tiles?|day\s*\d+)\b|\d+\s*g\b|^(?:spring|summer|fall|autumn|winter)\W*$/i;
+const moreCrops = /^(?:and|what else|anything else|go on|continue|tell me more)$/;
+const seasonFollowUp = /^(?:(?:and|what about|how about) )?(?:spring|summer|fall|autumn|winter)$/;
 const formatGold = new Intl.NumberFormat('en-US');
 
 const cropNames = cropCatalog.map((crop) => {
@@ -70,16 +72,54 @@ function exactCropAnswer(question: string, crop: CropSeed) {
   return undefined;
 }
 
+function winterRecommendation(question: string, day: number, more: boolean, version?: string): CropMatch | undefined {
+  if (!/\b(?:best|top|recommend\w*|profitable|what (?:can|should|could) i (?:plant|grow))\b/i.test(question) ||
+      !/\b(?:crops?|plant|grow)\b/i.test(question) || isCompoundQuestion(question) ||
+      /\b(?:greenhouse|ginger island|indoors?|fertili[sz]er|speed.gro|mods?|modded|sve|expanded)\b/i.test(question)) return undefined;
+  if (day < 1 || day > seasonDays) return { notes: [], answer: 'Which day of Winter are you planting?' };
+
+  const winterSeeds = cropCatalog.find((crop) => crop.name === 'Winter Seeds');
+  const powdermelon = cropCatalog.find((crop) => crop.name === 'Powdermelon');
+  const fiber = cropCatalog.find((crop) => crop.name === 'Fiber');
+  if (!winterSeeds?.growthDays || !powdermelon || !fiber?.yield) return undefined;
+
+  const lastDay = seasonDays - winterSeeds.growthDays;
+  const beforePowdermelon = version !== undefined && /^1\.[0-5]$/.test(version);
+  const beforeFiberSeeds = version !== undefined && /^1\.[0-4]$/.test(version);
+  const notes = [cropNote(winterSeeds)];
+  if (!beforePowdermelon) notes.push(cropNote(powdermelon));
+  if (!beforeFiberSeeds) notes.push(cropNote(fiber));
+  if (day > lastDay) {
+    return { notes, answer: `At normal growth speed, it’s too late for a winter harvest from these seeds. Save them for next winter. The last planting day was **Winter ${lastDay}**.` };
+  }
+  if (more) {
+    const material = beforeFiberSeeds ? '' :
+      `You can also plant **Fiber Seeds** for crafting supplies. They grow without watering and yield at least ${fiber.yield} Fiber per plant.\n\n`;
+    const recipe = 'At Foraging level 7, you can craft **10 Winter Seeds** from one each of Crocus, Crystal Fruit, Snow Yam, and Winter Root.';
+    notes[0].text += ` ${recipe}`;
+    return { notes, answer: material + recipe };
+  }
+
+  const alternative = beforePowdermelon ? '' :
+    ` **Powdermelon** (1.6+) sells for ${powdermelon.salePrice}g at base quality, so Winter Seeds have the same minimum value and can earn more.`;
+  return {
+    notes,
+    answer: `For outdoor winter crops, I’d plant **Winter Seeds** if you have them. Each tile yields a random forage item worth at least ${winterSeeds.salePrice}g at base quality.${alternative}\n\nAllow ${winterSeeds.growthDays} days to grow. Plant by **Winter ${lastDay}** to harvest by the end of the season.`,
+  };
+}
+
 export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
   const questions = messages.filter(({ role }) => role === 'user').map(({ content }) => content.trim()).reverse();
   const [latest = '', ...previous] = questions;
   const named = findCrops(latest);
   const priorCrop = previous.slice(0, 3).find((question) => cropTopic.test(question) || findCrops(question).length);
-  const continuesCrops = priorCrop && followUp.test(latest);
+  const more = moreCrops.test(searchText(latest));
+  const switchedSeason = more && seasonFollowUp.test(searchText(previous[0] ?? '')) ? seasonIn(previous[0]) : undefined;
+  const continuesCrops = priorCrop && (more ? priorCrop === previous[switchedSeason ? 1 : 0] : followUp.test(latest));
   const hasCropContext = cropTopic.test(latest) || continuesCrops || (named.length > 0 && /\b(?:cost|price|sell|harvest|grow|long)\b/i.test(latest));
   if (!hasCropContext) return undefined;
 
-  const season = seasonIn(latest) ?? (priorCrop && seasonIn(priorCrop)) ?? named[0]?.seasons[0];
+  const season = seasonIn(latest) ?? switchedSeason ?? (priorCrop && seasonIn(priorCrop)) ?? named[0]?.seasons[0];
   const safeToAnswer = !isCompoundQuestion(latest);
   const cropFacts = named.slice(0, 3).map(cropNote);
   if (named.length === 1 && safeToAnswer) {
@@ -101,6 +141,14 @@ export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
   const tiles = latestNumber(cropQuestions, tilePattern);
   if (budget !== undefined && safeToAnswer && season === 'winter' && !named.length && !/\b(?:greenhouse|ginger island)\b/i.test(latest)) {
     return { notes: [], answer: 'The outdoor Winter planner uses seeds you already own. Which winter seeds do you have, and how many?' };
+  }
+  if (season === 'winter' && safeToAnswer && !named.length && budget === undefined) {
+    const question = more || seasonFollowUp.test(searchText(latest)) ? priorCrop : latest;
+    if (question) {
+      const version = questions.join(' ').match(/\b1\.\d+\b/)?.[0];
+      const recommendation = winterRecommendation(question, day ?? 1, more, version);
+      if (recommendation) return recommendation;
+    }
   }
   if (budget !== undefined && safeToAnswer && season !== 'winter' && !/\b(?:greenhouse|ginger island|fertili[sz]er|speed.gro|replant|reinves\w*)\b/i.test(latest)) {
     if (budget < 0 || !Number.isSafeInteger(budget) || budget > 99999999) {

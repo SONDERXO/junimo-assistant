@@ -27,8 +27,9 @@ export function checkWikiCitations(draft: string, notes: WikiNote[], previousRep
       : trailing ? line.slice(0, trailing.index).trimEnd() + (trailing[2] ?? '') : line;
     const text = draftText.replace(/^(\s*(?:[-*+] |\d+\. )?)(?:according to|based on) (?:the )?(?:(?:wiki )?(?:notes?|sources?|passages?) )?(?:\[\d+\]\s*)+,\s*([a-z])/i,
       (_, prefix, firstLetter: string) => prefix + firstLetter.toUpperCase(),
-    ).replace(/\s*\[\d+\]/g, '');
+    ).replace(/\s*\[\d+\]/g, '').replace(/([.!?])\s+(?:and|or|but)\s*$/i, '$1');
     const trimmed = text.trim();
+    if (/^(?:and|or|but)$/i.test(trimmed)) return [];
     if (notes.some(({ title }) => title === trimmed || title.split(' / ').at(-1) === trimmed) ||
         (previousReply && previousLines.has(trimmed.toLowerCase()))) return [];
 
