@@ -287,28 +287,33 @@ h1 { margin: 0; line-height: 1.15; letter-spacing: -.035em; }
   background: var(--sprite, url('/junimo.png')) 46.667% 38.889% / 188.235% auto no-repeat;
   image-rendering: pixelated;
 }
-.development-notice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  max-width: min(100%, 460px);
-  margin-top: 20px;
-  padding: 10px 10px 10px 16px;
-  border-radius: 14px;
-  background: var(--field);
-  font-size: 16px;
-  line-height: 1.35;
+.development-notice { width: min(380px, 100% - 32px); text-align: center; }
+.development-notice::backdrop {
+  background: rgb(38 38 38 / 48%);
+  backdrop-filter: blur(6px);
 }
-.development-notice button {
+.development-notice form { position: relative; padding: 30px 24px 24px; }
+.development-notice .junimo { display: block; width: 50px; margin: 0 auto 14px; }
+.development-notice h2 { margin-bottom: 8px; font-size: 1.6rem; outline: none; }
+.development-notice p { margin: 0; font-size: 1rem; line-height: 1.4; color: var(--muted); text-wrap: balance; }
+.development-notice .actions { margin-top: 22px; justify-content: center; }
+.development-notice .actions button { min-width: 128px; }
+.development-notice button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.welcome-close {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  position: absolute;
+  top: 10px;
+  right: 10px;
   display: grid;
   place-items: center;
-  flex: none;
   width: 36px;
   height: 36px;
   border-radius: 50%;
 }
-.development-notice button:hover { background: var(--paper); }
-.development-notice svg { width: 18px; height: 18px; }
+.welcome-close:hover { background: var(--question); }
+.welcome-close svg { width: 18px; height: 18px; }
 .home-greeting { min-width: 0; text-wrap: balance; }
 .home-junimo { position: relative; display: grid; flex: none; }
 .home-junimo .junimo { position: relative; }

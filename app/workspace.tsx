@@ -64,7 +64,7 @@ function LiveReply({ progress }: { progress: ReplyProgress }) {
 }
 
 function DevelopmentNotice() {
-  const [visible, setVisible] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const key = 'junimo-assistant.development-notice';
@@ -72,20 +72,34 @@ function DevelopmentNotice() {
       if (localStorage.getItem(key)) return;
       const returning = readChats().length > 0;
       localStorage.setItem(key, 'seen');
-      if (!returning) setVisible(true);
+      if (!returning) {
+        dialog.current?.showModal();
+        dialog.current?.querySelector('h2')?.focus();
+      }
     } catch {
       // Skip the notice if we can't remember that it was shown.
     }
   }, []);
 
-  if (!visible) return null;
   return (
-    <aside className="development-notice" aria-label="Development notice">
-      Junimo Chat is still in development. You may run into bugs or get incorrect answers.
-      <button type="button" aria-label="Dismiss development notice" onClick={() => setVisible(false)}>
-        <Icon name="close" />
-      </button>
-    </aside>
+    <dialog className="chat-dialog development-notice" ref={dialog}
+      aria-labelledby="welcome-title" aria-describedby="welcome-description"
+      onClick={event => {
+        if (event.target === event.currentTarget) event.currentTarget.close();
+      }}>
+      <form method="dialog">
+        <span className="junimo" aria-hidden="true" />
+        <h2 id="welcome-title" tabIndex={-1}>Welcome, farmer!</h2>
+        <p id="welcome-description">Junimo Chat is still in development. You may run into bugs or get incorrect answers.</p>
+        <div className="actions">
+          <button type="submit">Got it</button>
+        </div>
+        <button className="welcome-close" type="button" aria-label="Dismiss development notice"
+          onClick={() => dialog.current?.close()}>
+          <Icon name="close" />
+        </button>
+      </form>
+    </dialog>
   );
 }
 
