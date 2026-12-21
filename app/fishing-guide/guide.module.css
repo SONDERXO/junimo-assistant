@@ -1,11 +1,11 @@
 main.guide {
   --content-width: 1110px;
-  --cream: #fcffed;
-  --blue: #285564;
-  --water: #dff3ef;
-  --deep: #395424;
+  --cream: var(--surface);
+  --blue: var(--theme-accent, #285564);
+  --water: var(--theme-panel, #dff3ef);
+  --deep: var(--theme-accent, #395424);
   padding-top: clamp(24px, 5vh, 60px);
-  color: #2c3e20;
+  color: var(--ink);
   isolation: isolate;
   container-type: inline-size;
 }
@@ -18,30 +18,30 @@ main.guide {
 .guide :is(h2,h3) { font-size: 1.32rem; font-weight: 600; }
 .guide :is(button,input,select,summary) { scroll-margin-top: 205px; }
 .guide button { border: 0; border-radius: 10px; background: transparent; min-height: 40px; font-weight: 600; }
-.guide button:hover { background: #e0f4a9; }
+.guide button:hover { background: var(--highlight, #e0f4a9); }
 .guide > :global(.history-header) { margin-bottom: 4px; }
 .guide > .row { min-height: 42px; }
 .guide :global(.actions) button { background: var(--olive); min-height: 44px; }
 .guide :global(.actions) button:hover { background: var(--deep); }
 .panel, .card {
-  border: 1px solid #77944699;
+  border: 1px solid var(--theme-border, #77944699);
   border-radius: 20px;
   padding: 14px 18px;
   background: var(--cream);
   box-shadow: 0 3px 0 #41542624;
 }
-.panel { background: #effacb; padding-bottom: 8px; }
+.panel { background: var(--panel); padding-bottom: 8px; }
 .row { justify-content: space-between; flex-wrap: wrap; }
 .seasons, .fields, .grid, .tools div { display: grid; gap: 12px; }
 .seasons { grid-template-columns: repeat(4,1fr); margin: 10px 0; gap: 6px; }
-.seasons button { justify-content: center; background: #fcffedaa; min-height: 44px; }
+.seasons button { justify-content: center; background: color-mix(in srgb, var(--surface) 67%, transparent); min-height: 44px; }
 .guide :is(.tools, .seasons) button[aria-pressed='true'] { color: var(--cream); background: var(--blue); }
 .fields { grid-template-columns: .75fr 1fr 1fr 1fr 2fr; }
 .fields label { font-weight: 600; min-width: 0; }
 .fields select, .tools label {
   width: 100%;
   border-radius: 11px;
-  border: 1px solid #95ad64;
+  border: 1px solid var(--theme-accent, #95ad64);
   min-height: 42px;
   background: var(--cream);
   padding-inline: 10px;
@@ -67,7 +67,7 @@ main.guide {
 .tools label { min-width: 0; flex: 1; }
 .tools input { background: transparent; width: 100%; min-width: 0; outline: none; border: none; }
 .tools svg { width: 20px; color: var(--muted); }
-.tools div { grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 13px; background: #e7f3bf; }
+.tools div { grid-auto-flow: column; gap: 2px; padding: 3px; border-radius: 13px; background: var(--strip); }
 .tools button { padding-inline: 11px; }
 .section { margin-bottom: 20px; }
 .section h2 { margin-bottom: 8px; }
@@ -93,7 +93,7 @@ main.guide {
   font-size: .95rem;
 }
 .card .row { font-size: .94rem; }
-.card details { margin-top: 4px; border-top: 1px solid #788f4266; }
+.card details { margin-top: 4px; border-top: 1px solid var(--theme-border, #788f4266); }
 .card h4 { margin-top: 12px; color: var(--blue); }
 .card dl div { display: flex; justify-content: space-between; }
 .card p { font-size: .95rem; }

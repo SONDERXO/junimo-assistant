@@ -7,6 +7,7 @@ import type { ChatMessage } from './chat-message';
 import { createReplyProgress, readReply } from './chat-reply';
 import type { ReplyProgress } from './chat-reply';
 import { ReplyContent } from './reply-content';
+import { Customization, PaletteIcon, useAppearance } from './customization';
 import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
@@ -23,7 +24,7 @@ const greetings = [
   'What are we growing?',
 ];
 
-type WorkspaceView = 'chat' | 'history' | 'planner' | 'gifts' | 'fishing';
+type WorkspaceView = 'chat' | 'history' | 'planner' | 'gifts' | 'fishing' | 'customize';
 
 const replyNotes = ['Looking for useful notes…', 'Putting a reply together…', 'Still working on your reply…'];
 
@@ -61,6 +62,7 @@ function LiveReply({ progress }: { progress: ReplyProgress }) {
 export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceView }) {
   const [sidebarPinned, setSidebarPinned] = useState(false);
   const [sidebarPreview, setSidebarPreview] = useState(false);
+  const appearance = useAppearance();
   const [view, setView] = useState<WorkspaceView>(initialView);
   const [chats, setChats] = useState<Chat[]>([]);
   const [chatsLoaded, setChatsLoaded] = useState(false);
@@ -315,6 +317,14 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             onClick={() => setView('fishing')}>
             <Icon name="fish" />Fishing Guide
           </button>
+          <button type="button" className="nav-button" aria-current={view === 'customize' || undefined}
+            onClick={() => {
+              setView('customize');
+              setSidebarPreview(false);
+              setSidebarPinned(false);
+            }}>
+            <PaletteIcon />Customization
+          </button>
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
             activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
             onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))}
@@ -327,7 +337,8 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
       </div>
 
       <CropPlanner hidden={view !== 'planner'} onBack={() => setView('chat')} />
-      {view === 'fishing' ? <FishingGuide onBack={() => setView('chat')} />
+      {view === 'customize' ? <Customization {...appearance} onBack={() => setView('chat')} />
+        : view === 'fishing' ? <FishingGuide onBack={() => setView('chat')} />
         : view === 'gifts' ? <GiftTracker onBack={() => setView('chat')} /> : view === 'planner' ? null : view === 'history' ? (
         <main className="history">
           <header className="history-header">

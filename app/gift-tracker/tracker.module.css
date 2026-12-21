@@ -1,10 +1,10 @@
 .tracker {
   --content-width: 1110px;
-  --deep: #395424;
-  --cream: #fcffed;
+  --deep: var(--theme-accent, #395424);
+  --cream: var(--surface);
   isolation: isolate;
   container-type: inline-size;
-  color: #2c3e20;
+  color: var(--ink);
 }
 main.tracker { padding-top: clamp(24px, 5vh, 60px); }
 .tracker h2, .date, .year, .tools, .tools label, .tools div, .heading, .boxes,
@@ -20,21 +20,21 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
 .tracker p { margin-block: 6px; }
 .tracker :is(button,select,summary,input) { scroll-margin-top: 156px; }
 .panel, .card {
-  border: 1px solid #77944699;
+  border: 1px solid var(--theme-border, #77944699);
   border-radius: 20px;
   padding: 14px 18px;
   background: var(--cream);
   box-shadow: 0 3px 0 #41542624;
 }
-.panel { background: #effacb; }
+.panel { background: var(--panel); }
 .date { margin-bottom: 10px; }
 .date h2, .heading > :is(div,h2) { margin-right: auto; }
-.date[data-season='Summer'] svg { color: #946006; }
-.date[data-season='Fall'] svg { color: #a14e31; }
-.date[data-season='Winter'] svg { color: #336482; }
+.date[data-season='Summer'] svg { color: var(--soft-text, #946006); }
+.date[data-season='Fall'] svg { color: var(--soft-text, #a14e31); }
+.date[data-season='Winter'] svg { color: var(--soft-text, #336482); }
 .tracker select, .year, .tools label, .birthdays button {
   background: var(--cream);
-  border: 1px solid #95ad64;
+  border: 1px solid var(--theme-accent, #95ad64);
   border-radius: 12px;
   font: inherit;
   color: inherit;
@@ -59,13 +59,13 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
 .birthdays small {
   margin-left: auto;
   border-radius: 20px;
-  background: #e7f4cc;
+  background: var(--theme-strip, #e7f4cc);
   color: var(--deep);
   font-size: .88rem;
   padding: 3px 9px;
 }
-.birthdays button[data-today='true'], .card[data-today='true'] { border-color: #ac691b; background: #fff5d7; }
-.birthdays button:hover, .year button:hover, .tools button:hover { background: #e0f4a9; }
+.birthdays button[data-today='true'], .card[data-today='true'] { border-color: #ac691b; background: var(--birthday, #fff5d7); }
+.birthdays button:hover, .year button:hover, .tools button:hover { background: var(--highlight, #e0f4a9); }
 .tools {
   position: sticky;
   z-index: 1;
@@ -76,10 +76,10 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
 .tools label { min-width: 0; flex: 1; }
 .tools svg { color: var(--muted); width: 1.15em; }
 .tools input { background: transparent; border: none; outline: none; width: 100%; min-width: 0; }
-.tools div { background: #e7f3bf; padding: 3px; border-radius: 13px; gap: 2px; }
+.tools div { background: var(--strip); padding: 3px; border-radius: 13px; gap: 2px; }
 .tools button { padding-inline: 14px; }
 .tools button[aria-pressed='true'] { background: var(--deep); color: var(--cream); }
-.tracker summary { cursor: pointer; color: #374824; font-weight: 500; }
+.tracker summary { cursor: pointer; color: var(--theme-accent, #374824); font-weight: 500; }
 .rules { margin: 2px 0 14px; }
 .grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 328px), 1fr)); align-items: start; }
 .card { min-width: 0; overflow-wrap: anywhere; }
@@ -89,30 +89,30 @@ main.tracker { padding-top: clamp(24px, 5vh, 60px); }
 .card h2 { font-size: 1.44rem; }
 .loves {
   margin: 12px 0 6px;
-  background: #f2f7dc;
+  background: var(--theme-panel, #f2f7dc);
   border-radius: 12px;
   padding: 9px 10px;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 4px 16px;
 }
-.loves strong { grid-row: span 2; color: #913c49; }
+.loves strong { grid-row: span 2; color: var(--soft-text, #913c49); }
 .loves span { line-height: 1.2; }
 .boxes { flex-wrap: wrap; gap: 4px; font-size: .95rem; }
 .boxes strong { margin-right: auto; color: var(--muted); }
-.boxes strong[data-complete='true'] { color: #286328; }
+.boxes strong[data-complete='true'] { color: var(--soft-text, #286328); }
 .boxes label { min-height: 42px; padding-inline: 6px; border-radius: 9px; cursor: pointer; gap: 5px; }
-.boxes label:hover, .boxes label:has(:checked) { background: #e1f2c0; }
+.boxes label:hover, .boxes label:has(:checked) { background: var(--highlight, #e1f2c0); }
 .boxes input { margin: 0; width: 20px; height: 20px; accent-color: var(--deep); cursor: pointer; }
-.preferences { margin-top: 6px; border-top: 1px solid #788f4266; }
+.preferences { margin-top: 6px; border-top: 1px solid var(--theme-border, #788f4266); }
 .preferences > summary { padding: 11px 0 3px; }
 .preferences section { margin-top: 14px; border-left: 3px solid var(--tier); padding-left: 10px; }
 .preferences h3 { color: var(--tier); }
-.preferences [data-tier='Love'] { --tier: #983458; }
-.preferences [data-tier='Like'] { --tier: #357037; }
-.preferences [data-tier='Neutral'] { --tier: #486581; }
-.preferences [data-tier='Dislike'] { --tier: #95460e; }
-.preferences [data-tier='Hate'] { --tier: #852c28; }
+.preferences [data-tier='Love'] { --tier: var(--soft-text, #983458); }
+.preferences [data-tier='Like'] { --tier: var(--soft-text, #357037); }
+.preferences [data-tier='Neutral'] { --tier: var(--soft-text, #486581); }
+.preferences [data-tier='Dislike'] { --tier: var(--soft-text, #95460e); }
+.preferences [data-tier='Hate'] { --tier: var(--soft-text, #852c28); }
 .preferences section summary, .preferences > p { font-size: .93rem; color: var(--muted); }
 
 @media (max-width: 820px) {

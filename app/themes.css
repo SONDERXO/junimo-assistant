@@ -1,0 +1,117 @@
+:root, [data-palette="Junimo"] {
+  --field: #b5d46e;
+  --paper: #f1ffd0;
+  --sidebar: #f4ffc9;
+  --ink: #282f19;
+  --muted: #596346;
+  --olive: #788f42;
+  --line: #4e4904;
+  --surface: #fcffed;
+  --panel: #effacb;
+  --strip: #e7f3bf;
+  --accent: #395424;
+  --question: #fff672;
+}
+
+[data-palette="Spring"] {
+  --field: #f3bfc9;
+  --paper: #fff0ed;
+  --sidebar: #ffe3e7;
+  --ink: #482a39;
+  --muted: #784559;
+  --olive: #994965;
+  --line: #763550;
+  --surface: #fff9f4;
+  --panel: #ffe5e8;
+  --strip: #fbd4dd;
+  --accent: #77334e;
+  --question: #fdd1de;
+}
+
+[data-palette="Summer"] {
+  --field: #f3d370;
+  --paper: #fff6d7;
+  --sidebar: #fff0bc;
+  --ink: #443214;
+  --muted: #72532a;
+  --olive: #805514;
+  --line: #604014;
+  --surface: #fffbef;
+  --panel: #fff0c1;
+  --strip: #f8e3a3;
+  --accent: #694310;
+  --question: #ffe498;
+}
+
+[data-palette="Autumn"] {
+  --field: #e6a36c;
+  --paper: #ffebd2;
+  --sidebar: #ffdcb9;
+  --ink: #44281b;
+  --muted: #77412a;
+  --olive: #934221;
+  --line: #693019;
+  --surface: #fff5e7;
+  --panel: #ffe2c6;
+  --strip: #f6ccaa;
+  --accent: #753619;
+  --question: #ffc594;
+}
+
+[data-palette="Winter"] {
+  --field: #a9cee7;
+  --paper: #eaf7ff;
+  --sidebar: #d9efff;
+  --ink: #1b344b;
+  --muted: #415f76;
+  --olive: #396689;
+  --line: #214e70;
+  --surface: #f6fbff;
+  --panel: #dceefa;
+  --strip: #cce4f6;
+  --accent: #265372;
+  --question: #c1e4fc;
+}
+
+[data-palette="Midnight"] {
+  --field: #192d32;
+  --paper: #284248;
+  --sidebar: #20383e;
+  --ink: #f7f2da;
+  --muted: #c3d9d4;
+  --olive: #abdca4;
+  --line: #c0e7b6;
+  --surface: #253d43;
+  --panel: #304b50;
+  --strip: #38565b;
+  --accent: #c0e7b6;
+  --question: #475668;
+}
+
+[data-palette]:not([data-palette="Junimo"]) {
+  --theme-strip: var(--strip);
+  --theme-panel: var(--panel);
+  --theme-accent: var(--accent);
+  --theme-border: color-mix(in srgb, var(--accent) 32%, transparent);
+  --highlight: color-mix(in srgb, var(--accent) 16%, transparent);
+  --hover: color-mix(in srgb, var(--accent) 10%, transparent);
+  --strong-hover: color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+[data-palette="Midnight"] {
+  color-scheme: dark;
+  --selected-icon: var(--surface);
+  --send-text: var(--surface);
+  --birthday: #504430;
+  --profit: var(--strip);
+  --soft-text: var(--ink);
+  --heart-outline: #c0d6ac;
+  --heart-empty: var(--surface);
+}
+
+[data-junimo="Green"] { --sprite-filter: none; }
+[data-junimo="Gold"] { --sprite-filter: hue-rotate(-66deg) brightness(1.15); }
+[data-junimo="Rose"] { --sprite-filter: hue-rotate(-124deg); }
+[data-junimo="Blue"] { --sprite-filter: hue-rotate(110deg); }
+[data-junimo="Lilac"] { --sprite-filter: hue-rotate(150deg); }
+.junimo { filter: var(--sprite-filter, none); }

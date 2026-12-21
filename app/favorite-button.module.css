@@ -6,7 +6,7 @@ button.favorite[aria-pressed] {
   height: 44px;
   padding: 0;
   background: transparent;
-  color: #758354;
+  color: var(--heart-outline, #758354);
 }
 
 button.favorite[aria-pressed]:hover { color: #a93742; }

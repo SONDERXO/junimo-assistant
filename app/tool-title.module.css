@@ -2,7 +2,7 @@ header h1.title {
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #395424;
+  color: var(--theme-accent, #395424);
   font-size: clamp(2rem, 5cqi, 2.75rem);
   font-weight: 600;
   letter-spacing: -.025em;
