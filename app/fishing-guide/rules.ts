@@ -39,6 +39,15 @@ export function matchingSpots(item: Catch, state: Guide) {
     (!spot.days || spot.days.includes(day)));
 }
 
+export function searchSpot(item: Catch, query: string, conditions?: Guide) {
+  const spots = conditions ? matchingSpots(item, conditions) : item.spots;
+  const term = query.trim().toLowerCase();
+  if (item.name.toLowerCase().includes(term)) return spots[0];
+  return spots.find(spot => spot.locations.some(place =>
+    (!conditions || conditions.location === 'Anywhere' || conditions.location === place) &&
+    place.toLowerCase().includes(term)));
+}
+
 export function locations(items: Catch[]) {
   const spots = items.filter(item => item.group !== 'Crab pot').flatMap(item => item.spots);
   return ['Anywhere', ...Array.from(new Set(spots.flatMap(spot => spot.locations))).sort()];

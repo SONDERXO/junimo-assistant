@@ -21,16 +21,15 @@ function weather(spot: Spot) {
 
 type CardProps = {
   item: Catch;
-  matches: Spot[];
+  spot: Spot;
   location: string;
   favorite: boolean;
   onFavorite: () => void;
 };
 
-export function FishCard({ item, matches, location, favorite, onFavorite }: CardProps) {
+export function FishCard({ item, spot, location, favorite, onFavorite }: CardProps) {
   const { name, group, spots, prices } = item;
   const pot = group === 'Crab pot';
-  const spot = matches[0] ?? spots[0];
   const selected = spot.locations.includes(location) ? [location] : spot.locations;
   const alternate = spots.length > 1 || selected.length < spot.locations.length;
   return (
@@ -47,21 +46,18 @@ export function FishCard({ item, matches, location, favorite, onFavorite }: Card
           onClick={onFavorite}>{favorite ? '★' : '☆'}</button>
       </div>
       <div className={styles.spot}>
-        <strong>{selected.join(' · ')}{alternate && ' + more'}</strong>
+        <strong>{selected.join(' · ')}</strong>
         <span>{when(spot)} · {weather(spot)}</span>
         <span>{pot ? 'Crab pot · Check tomorrow' : hours(spot)}</span>
       </div>
-      <div className={styles.row}>
-        {matches.length > 0 && <strong className={styles.available}>Catchable now</strong>}
-        {item.level > 0 && <span>Level {item.level}+</span>}
-      </div>
+      {item.level > 0 && <p>Fishing level {item.level}+</p>}
       <details>
-        <summary>Details</summary>
+        <summary>{alternate ? 'More locations & details' : 'Details'}</summary>
         {group === 'Legendary' && <p>One catch per player in each save.</p>}
         {group === 'Extended Family' && <p>Requires the Extended Family quest. Repeat catches are possible during the quest.</p>}
         {item.note && <p>{item.note}</p>}
         {alternate && spots.map(option => (
-          <p key={option.locations.join(',')}>
+          <p key={option.event ?? option.locations.join(',')}>
             <strong>{option.locations.join(' · ')}</strong><br />
             {when(option)} · {weather(option)} · {hours(option)}
           </p>

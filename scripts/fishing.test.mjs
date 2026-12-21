@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import fish from '../app/fishing-guide/fish.json' with { type: 'json' };
-import { defaults, matchingSpots, readGuide, clock } from '../app/fishing-guide/rules.ts';
+import { defaults, searchSpot, matchingSpots, readGuide, clock } from '../app/fishing-guide/rules.ts';
 
 const find = name => fish.find(item => item.name === name);
 function can(name, settings) {
@@ -86,4 +86,15 @@ test('festival windows override ordinary hours only on the right dates and water
   assert.ok(!can('Squid', { ...squid, day: 14, hour: 10 }));
   assert.ok(!can('Blobfish', { season: 'Winter', day: 16, hour: 17 }));
   assert.ok(can('Blobfish', { season: 'Winter', day: 16, hour: 17.5 }));
+});
+
+test('search shows the right spot by name or location without applying hidden conditions', () => {
+  const tuna = find('Tuna');
+  assert.equal(searchSpot(tuna, ' TUNA '), tuna.spots[0]);
+  assert.equal(searchSpot(tuna, 'island'), tuna.spots[1]);
+  assert.equal(searchSpot(tuna, 'forest'), undefined);
+  const ocean = { ...defaults, season: 'Summer', location: 'Ocean' };
+  assert.equal(searchSpot(tuna, 'island', ocean), undefined);
+  assert.equal(searchSpot(tuna, 'tuna', ocean), tuna.spots[0]);
+  assert.equal(searchSpot(find('Catfish'), 'forest', { ...defaults, weather: 'Rain', location: 'Town River' }), undefined);
 });

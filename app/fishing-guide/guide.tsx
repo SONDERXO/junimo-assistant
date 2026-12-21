@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../icons';
 import { FishCard } from './card';
 import catalog from './fish.json';
-import { clock, defaults, locations, matchingSpots, readGuide, seasons, times } from './rules';
+import { clock, defaults, locations, searchSpot, readGuide, seasons, times } from './rules';
 import type { Guide } from './rules';
 import styles from './guide.module.css';
 
@@ -15,7 +15,7 @@ const groups = {
   Rod: 'Rod fish', Legendary: 'Legendary fish', 'Extended Family': 'Extended Family',
   'Night Market': 'Night Market', 'Crab pot': 'Crab pots', Other: 'Other catches',
 };
-const filters = ['All', 'Catchable now', 'Favorites', 'Legendary', 'Special'] as const;
+const filters = ['All fish', 'Catchable now', 'Favorites', 'Legendary', 'Special'] as const;
 type Filter = typeof filters[number];
 
 function loadGuide() {
@@ -27,7 +27,7 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
   const [state, setState] = useState(loadGuide);
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('All');
+  const [filter, setFilter] = useState<Filter>('All fish');
   const start = useRef<HTMLDivElement>(null);
   const { favorites } = state;
 
@@ -42,11 +42,6 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
     }
   }
 
-  function conditions(change: Partial<Guide>) {
-    save(change);
-    setFilter('Catchable now');
-  }
-
   function toggleFavorite(name: string) {
     save({ favorites: favorites.includes(name) ? favorites.filter(value => value !== name) : [...favorites, name] });
   }
@@ -57,17 +52,14 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
     if (start.current && start.current.getBoundingClientRect().top < 0) start.current.scrollIntoView();
   }
 
-  const results = catalog.filter(item => item.name.toLowerCase().includes(query.trim().toLowerCase()))
-    .map(item => ({ item, matches: matchingSpots(item, state) }))
-    .filter(({ item, matches }) => {
-      switch (filter) {
-        case 'Catchable now': return matches.length > 0;
-        case 'Favorites': return favorites.includes(item.name);
-        case 'Legendary': return ['Legendary', 'Extended Family'].includes(item.group);
-        case 'Special': return ['Night Market', 'Crab pot', 'Other'].includes(item.group);
-        default: return true;
-      }
-    });
+  const now = filter === 'Catchable now';
+  const results = catalog.flatMap(item => {
+    if (filter === 'Favorites' && !favorites.includes(item.name)) return [];
+    if (filter === 'Legendary' && !['Legendary', 'Extended Family'].includes(item.group)) return [];
+    if (filter === 'Special' && !['Night Market', 'Crab pot', 'Other'].includes(item.group)) return [];
+    const spot = searchSpot(item, query, now ? state : undefined);
+    return spot ? [{ item, spot }] : [];
+  });
 
   return (
     <main className={`planner-view ${styles.guide}`} aria-labelledby="fishing-title">
@@ -75,61 +67,66 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
         <h1 id="fishing-title"><span className="junimo" aria-hidden="true" />Fishing Guide</h1>
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
       </header>
-      <section className={styles.panel} aria-label="Fishing conditions">
-        <div className={styles.seasons} role="group" aria-label="Season">
-          {seasons.map((season, i) => (
-            <button type="button" key={season} aria-pressed={state.season === season} onClick={() => conditions({ season })}>
-              <Icon name={icons[i]} />{season}
-            </button>
-          ))}
-        </div>
-        <div className={styles.fields}>
-          <label>Day<select value={state.day} onChange={e => conditions({ day: Number(e.target.value) })}>
-            {Array.from({ length: 28 }, (_, i) => <option key={i}>{i + 1}</option>)}
-          </select></label>
-          <label>Time<select value={state.hour} onChange={e => conditions({ hour: Number(e.target.value) })}>
-            {times.map(hour => <option key={hour} value={hour}>{clock(hour)}</option>)}
-          </select></label>
-          <label>Weather<select value={state.weather} onChange={e => conditions({ weather: e.target.value })}>
-            <option>Dry</option><option>Rain</option>
-          </select></label>
-          <label>Fishing level<select value={state.level} onChange={e => conditions({ level: Number(e.target.value) })}>
-            {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{i === 10 ? '10+' : i}</option>)}
-          </select></label>
-          <label>Location<select value={state.location} onChange={e => conditions({ location: e.target.value })}>
-            {places.map(place => <option key={place}>{place}</option>)}
-          </select></label>
-        </div>
-        <div className={styles.extras}>
-          <label><input type="checkbox" checked={state.quest} onChange={e => conditions({ quest: e.target.checked })} />
-            Extended Family quest active</label>
-          <details>
-            <summary>How conditions work</summary>
-            <p>Change a condition to see matching rod catches. Use the local weather at your fishing spot.
-              Choose Dry for sun, wind or snow. Winter rain in the valley needs a Rain Totem.</p>
-            <p>Assumes access to the listed waters, a regular rod and no Magic Bait. Use your level after buffs.
-              Locations are common fishing spots, with limited farm coverage. Island means Ginger Island.</p>
-            <p>Prices exclude profession bonuses. Favorites and conditions save in this browser.</p>
-          </details>
-        </div>
-      </section>
       {failed && <p role="alert">Changes couldn’t be saved and will be lost when you leave this guide.</p>}
       <div ref={start} />
       <div className={styles.tools}>
-        <label><Icon name="search" /><input type="search" aria-label="Search fish" placeholder="Search fish"
+        <label><Icon name="search" /><input type="search" aria-label="Search fish" placeholder="Search by fish or location"
           value={query} onChange={e => browse(filter, e.target.value)} /></label>
         <div role="group" aria-label="Fishing filters">
           {filters.map(option => (
             <button type="button" key={option} aria-pressed={option === filter}
-              onClick={() => browse(option, option === 'All' ? '' : query)}>{option}</button>
+              onClick={() => browse(option, query)}>{option}</button>
           ))}
         </div>
       </div>
+      {now && (
+        <section className={styles.panel} aria-label="Fishing conditions">
+          <h2>Where and when are you fishing?</h2>
+          <div className={styles.seasons} role="group" aria-label="Season">
+            {seasons.map((season, i) => (
+              <button type="button" key={season} aria-pressed={state.season === season} onClick={() => save({ season })}>
+                <Icon name={icons[i]} />{season}
+              </button>
+            ))}
+          </div>
+          <div className={styles.fields}>
+            <label>Day<select value={state.day} onChange={e => save({ day: Number(e.target.value) })}>
+              {Array.from({ length: 28 }, (_, i) => <option key={i}>{i + 1}</option>)}
+            </select></label>
+            <label>Time<select value={state.hour} onChange={e => save({ hour: Number(e.target.value) })}>
+              {times.map(hour => <option key={hour} value={hour}>{clock(hour)}</option>)}
+            </select></label>
+            <label>Weather<select value={state.weather} onChange={e => save({ weather: e.target.value })}>
+              <option>Dry</option><option>Rain</option>
+            </select></label>
+            <label>Fishing level<select value={state.level} onChange={e => save({ level: Number(e.target.value) })}>
+              {Array.from({ length: 11 }, (_, i) => <option key={i} value={i}>{i === 10 ? '10+' : i}</option>)}
+            </select></label>
+            <label>Location<select value={state.location} onChange={e => save({ location: e.target.value })}>
+              {places.map(place => <option key={place}>{place}</option>)}
+            </select></label>
+          </div>
+          <div className={styles.extras}>
+            <details>
+              <summary>Quest and fishing rules</summary>
+              <label><input type="checkbox" checked={state.quest} onChange={e => save({ quest: e.target.checked })} />
+                Extended Family quest active</label>
+              <p>Change a condition to see matching rod catches. Use the local weather at your fishing spot.
+                Choose Dry for sun, wind or snow. Winter rain in the valley needs a Rain Totem.</p>
+              <p>Assumes access to the listed waters, a regular rod and no Magic Bait. Use your level after buffs.
+                Locations are common fishing spots, with limited farm coverage. Island means Ginger Island.</p>
+              <p>Prices exclude profession bonuses. Favorites and conditions save in this browser.</p>
+            </details>
+          </div>
+        </section>
+      )}
       <div className={styles.row}>
         <span role="status">{results.length} {results.length === 1 ? 'result' : 'results'} · {favorites.length} starred</span>
-        <button type="button" onClick={() => window.scrollTo(0, 0)}>Edit conditions ↑</button>
+        {(query || filter !== 'All fish') && (
+          <button type="button" onClick={() => browse('All fish', '')}>Show all</button>
+        )}
       </div>
-      {!results.length && <p>{query ? 'No matches. Try a different name or select All.'
+      {!results.length && <p>{query ? 'No matches here. Try another fish or location, or choose Show all.'
         : filter === 'Favorites' ? 'Star a catch to add it here.'
         : 'No matches for these conditions. Try another time or location.'}</p>}
       {Object.entries(groups).map(([group, title]) => {
@@ -138,8 +135,8 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
           <section key={group} className={styles.section}>
             <h2>{title} ({entries.length})</h2>
             <div className={styles.grid}>
-              {entries.map(({ item, matches }) => (
-                <FishCard key={item.id} item={item} matches={matches} location={state.location}
+              {entries.map(({ item, spot }) => (
+                <FishCard key={item.id} item={item} spot={spot} location={now ? state.location : 'Anywhere'}
                   favorite={favorites.includes(item.name)}
                   onFavorite={() => toggleFavorite(item.name)} />
               ))}
