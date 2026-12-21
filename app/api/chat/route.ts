@@ -12,6 +12,8 @@ import { buildingAnswer } from '../../archive-answers';
 import { relatedTitles, wikiArchiveNotesFor } from '../../wiki-archive';
 import { checkWikiCitations, unverifiedReply } from '../../wiki-reply';
 
+const hosted = process.env.NEXT_PUBLIC_CHAT_PROVIDER === 'groq';
+let recentCalls: number[] = [];
 const ollamaUrl = 'http://127.0.0.1:11434';
 const ollama = createOpenAICompatible({ name: 'ollama', baseURL: `${ollamaUrl}/v1` });
 const previousScopeRedirect = 'I can only help with Stardew Valley. What would you like to know about the game?';
@@ -59,6 +61,9 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Send a valid conversation ending in a question.' }, { status: 400 });
   }
 
+  if (hosted && messages.some(message => message.content.length > maxPromptLength)) {
+    return Response.json({ error: 'This conversation is too long. Start a new chat.' }, { status: 413 });
+  }
   const latest = messages.at(-1)?.content ?? '';
   if (/^(?:hi|hey|hello)(?:[, ]+junimo(?: assistant)?)?[!. ]*$/i.test(latest.trim()) ||
       /^(?:who are you|what can you do|what is your name)[?!. ]*$/i.test(latest.trim())) {
@@ -133,28 +138,52 @@ export async function POST(request: Request) {
     return clarify();
   }
 
-  const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
-  const modelInfo = await fetch(`${ollamaUrl}/api/show`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model }),
-    signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
-  }).catch(() => null);
+  let chatModel;
+  if (hosted) {
+    const apiKey = process.env.GROQ_API_KEY?.trim();
+    if (!apiKey) {
+      return Response.json({ error: 'Hosted chat is not configured yet.' }, { status: 503 });
+    }
+    const groq = createOpenAICompatible({
+      name: 'groq',
+      baseURL: 'https://api.groq.com/openai/v1',
+      apiKey,
+      transformRequestBody: body => ({ ...body, reasoning_effort: 'none' }),
+      fetch: async (url, options) => {
+        // Count each draft and verification separately, including concurrent chats.
+        const now = Date.now();
+        recentCalls = recentCalls.filter(time => now - time < 60_000);
+        if (recentCalls.length >= 10) return new Response(null, { status: 429 });
+        recentCalls.push(now);
+        return fetch(url, options);
+      },
+    });
+    chatModel = groq.chatModel('qwen/qwen3.8-27b');
+  } else {
+    const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:3b';
+    const modelInfo = await fetch(`${ollamaUrl}/api/show`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model }),
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]),
+    }).catch(() => null);
 
-  if (modelInfo?.status === 404) {
-    return Response.json({ error: `Model missing. Run ollama pull ${model}, then retry.` }, { status: 503 });
-  }
-  if (!modelInfo?.ok) {
-    return Response.json({ error: 'Ollama is unavailable. Open Ollama on this computer, then retry.' }, { status: 503 });
-  }
-  const details = await modelInfo.json();
-  if (details.remote_host || details.remote_model || model.endsWith(':cloud')) {
-    return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
+    if (modelInfo?.status === 404) {
+      return Response.json({ error: `Model missing. Run ollama pull ${model}, then retry.` }, { status: 503 });
+    }
+    if (!modelInfo?.ok) {
+      return Response.json({ error: 'Ollama is unavailable. Open Ollama on this computer, then retry.' }, { status: 503 });
+    }
+    const details = await modelInfo.json();
+    if (details.remote_host || details.remote_model || model.endsWith(':cloud')) {
+      return Response.json({ error: 'Choose a local model in OLLAMA_MODEL, then restart the app.' }, { status: 503 });
+    }
+    chatModel = ollama.chatModel(model);
   }
 
   const conversation = messages.filter(({ role, content }) => role !== 'assistant' || content.trim() !== previousScopeRedirect);
   const modelOptions = {
-    model: ollama.chatModel(model),
+    model: chatModel,
     maxRetries: 0,
     abortSignal: request.signal,
   };
@@ -218,6 +247,12 @@ export async function POST(request: Request) {
     return checked ? new Response(checked) : clarify();
   } catch (error) {
     if (request.signal.aborted) throw error;
+    if (hosted) {
+      if (error instanceof Error && 'statusCode' in error && error.statusCode === 429) {
+        return Response.json({ error: 'The chat limit was reached. Please try again later.' }, { status: 429 });
+      }
+      return Response.json({ error: 'Hosted chat is unavailable. Please try again later.' }, { status: 502 });
+    }
     return Response.json({ error: 'Ollama couldn’t finish checking the reply. Try again.' }, { status: 502 });
   }
 }

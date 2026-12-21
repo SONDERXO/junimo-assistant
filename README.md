@@ -1,6 +1,19 @@
 # Junimo Assistant
 
-Junimo Assistant is an unofficial Stardew Valley chat guide that runs locally.
+Junimo Assistant is an unofficial Stardew Valley chat guide. It runs locally by default.
+
+## Optional hosted preview
+
+Import this repository into Vercel as a Next.js project. Set these variables for the Preview environment before building a preview branch.
+
+- Set `NEXT_PUBLIC_CHAT_PROVIDER` to `groq`. This also turns on the privacy notice beside the chat input.
+- Set `GROQ_API_KEY` to a private [Groq API key](https://console.groq.com/keys). Keep the key server-side. Never give it a public prefix.
+
+Redeploy after changing settings. Try “What does Abigail love? And what does she hate?” to test a model-backed reply. Built-in answers can work even if the key is missing.
+
+The preview uses Qwen 3.8 27B on Groq. Recent messages and selected notes may be sent to Groq for drafting and verification. Saved chats stay in the browser. The hosted server uses built-in records without the optional archive on your PC, so coverage is narrower.
+
+Each server instance allows up to ten model calls per rolling minute. One reply can use several calls. [Groq account limits](https://console.groq.com/docs/rate-limits) also apply. Keep preview access restricted until shared usage controls are in place.
 
 ## Run on Windows
 
