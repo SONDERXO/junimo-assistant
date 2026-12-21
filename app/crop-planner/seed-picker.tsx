@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { seedLabel } from '../crops';
 import type { CropSeason, CropSeed } from '../crop-catalog';
 import { Icon } from '../icons';
+import { CropIcon } from './crop-icon';
 import { NumberField } from './number-field';
 import styles from './planner.module.css';
 
@@ -76,6 +77,7 @@ export function SeedPicker({ season, options, onAdd }: {
                     setNotice(`Added ${seedLabel(crop)}.`);
                     search.current?.focus({ preventScroll: true });
                   }}>
+                    <CropIcon name={crop.name} size={28} />
                     <span>{seedLabel(crop)}</span><Icon name="add" />
                   </button>
                 </li>

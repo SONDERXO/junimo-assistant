@@ -5,6 +5,7 @@ import { cropSeasons, cropSource, planCrop, recommendedCrops, seasonDays, season
 import { cropCatalog } from '../crop-catalog';
 import type { CropSeason, CropSeed } from '../crop-catalog';
 import { Icon } from '../icons';
+import { CropIcon } from './crop-icon';
 import { NumberField } from './number-field';
 import { SeedPicker } from './seed-picker';
 import type { AddedSeed } from './seed-picker';
@@ -52,7 +53,10 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
       <div className={styles.seasons} role="group" aria-label="Planting season">
         {seasons.map((option) => (
           <button key={option} type="button" data-season={option} aria-pressed={season === option}
-            onClick={() => setSeason(option)}>
+            onClick={() => {
+              setSeason(option);
+              window.scrollTo(0, 0);
+            }}>
             <span><Icon name={cropSeasons[option].icon} /></span>{cropSeasons[option].label}
           </button>
         ))}
@@ -97,7 +101,7 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
           <Icon name={cropSeasons[season].icon} />Top picks for {label}
         </h2>
         <p className={styles.note}>{winter ? 'Ranked by minimum sale value per tile. Enter the seeds you have for each crop.'
-          : 'Ranked by base profit through day 28 for one planting per crop. Recommendations use Pierre’s Year 1 stock and Strawberry Seeds on festival day.'}</p>
+          : 'Ranked by base profit through day 28 for one planting per crop.'}</p>
         {recommended.length === 0 && invalidFields.length === 0 && <p>No ranked seed fits this day, budget, and space.</p>}
         {recommended.length > 0 && topPicks.length === 0 && <p>All top picks are in Added seeds above.</p>}
         <div className={styles.results}>
@@ -108,7 +112,10 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
           ))}
         </div>
       </section>
-      <p className={styles.note}>Each card uses the whole budget and plot as a separate option. Estimates use normal quality, guaranteed yields, and regrowth within this season. <a href={reference} target="_blank" rel="noreferrer">Stardew Valley Wiki</a></p>
+      <p className={styles.note}>
+        {!winter && 'Top picks use Pierre’s Year 1 stock and Strawberry Seeds on festival day. '}
+        Each card uses the whole budget and plot as a separate option. Estimates use normal quality, guaranteed yields, and regrowth within this season. <a href={reference} target="_blank" rel="noreferrer">Stardew Valley Wiki</a>
+      </p>
     </main>
   );
 }
@@ -132,11 +139,14 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
   return (
     <section className={styles.card} aria-label={crop.name}>
       <div className={styles.cardHeader}>
-        <h3>{rank !== undefined ? `${rank}. ${crop.name}` : crop.name}</h3>
+        <span className={styles.cropBadge}><CropIcon name={custom ? undefined : crop.name} size={44} /></span>
+        <div>
+          <h3>{rank !== undefined ? `${rank}. ${crop.name}` : crop.name}</h3>
+          {crop.growthDays !== null && <p>{crop.growthDays} {crop.growthDays === 1 ? 'day' : 'days'} to first harvest</p>}
+        </div>
         {onRemove && <button className={styles.remove} type="button" aria-label={`Remove ${crop.name}`} onClick={onRemove}>Remove</button>}
       </div>
-      <p>{usingInventory ? 'Seeds on hand' : `${gold.format(crop.seedPrice ?? 0)}g per seed · ${crop.seller ?? 'Pierre’s'}`}
-        {crop.growthDays !== null && ` · ${crop.growthDays} days to first harvest`}</p>
+      {!usingInventory && <p>{gold.format(crop.seedPrice ?? 0)}g per seed · {crop.seller ?? 'Pierre’s'}</p>}
       {onRemove && crop.seedPrice !== null && (
         <label className={styles.ownedToggle}>
           <input type="checkbox" checked={usingInventory} onChange={(event) => onOwned(event.target.checked ? '0' : undefined)} /> Use seeds on hand
@@ -160,17 +170,15 @@ function CropCard({ crop, label, plot, rank, owned, custom, onOwned, onRemove }:
       )}
       {plan && plan.quantity > 0 && (
         <dl>
+          <div className={styles.profit}>
+            <dt>{plan.value === null ? 'Sale estimate' : usingInventory ? 'Base sale value' : 'Base profit'}</dt>
+            <dd>{plan.value === null ? 'Varies by harvest' : `${gold.format(plan.value)}g`}</dd>
+          </div>
           <div><dt>{usingInventory ? 'Plant' : 'Shopping list'}</dt><dd>{plan.quantity} seeds</dd></div>
           {plan.cost !== null && <div><dt>Seed cost</dt><dd>{gold.format(plan.cost)}g</dd></div>}
           {plan.goldLeft !== null && <div><dt>Gold left</dt><dd>{gold.format(plan.goldLeft)}g</dd></div>}
           {plan.first !== null && <div><dt>First harvest</dt><dd>{label} {plan.first}</dd></div>}
           {plan.harvests > 1 && <div><dt>Harvests through day {plan.last}</dt><dd>{plan.harvests}</dd></div>}
-          {plan.value === null ? (
-            <div className={styles.profit}><dt>Sale estimate</dt><dd>Varies by harvest</dd></div>
-          ) : (
-            <div className={styles.profit}><dt>{usingInventory ? 'Base sale value' : 'Base profit'}</dt>
-              <dd>{gold.format(plan.value)}g</dd></div>
-          )}
         </dl>
       )}
       {usingInventory && plan && plan.quantity > 0 && plan.value !== null && (
