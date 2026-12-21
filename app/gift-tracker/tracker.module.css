@@ -1,0 +1,92 @@
+.tracker { --content-width: 940px; --deep: #405728; }
+.tracker :is(h1, h2), .date, .year, .tools, .tools label, .heading, .boxes, .boxes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tracker h1 :global(.junimo) { width: 46px; }
+.tracker h2, .tracker h3, .tracker p { margin: 0; }
+.tracker h2 { font-size: 1.3rem; font-weight: 600; }
+.tracker h2 svg { width: 1.15em; }
+.tracker p { margin-block: 6px; }
+.panel, .card {
+  border: 1px solid #788f4277;
+  border-radius: 18px;
+  padding: 16px 20px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 #41542624;
+}
+.date { flex-wrap: wrap; margin-bottom: 14px; }
+.date h2, .heading h2 { margin-right: auto; }
+.tracker select, .year, .tools label, .tools button, .birthdays button {
+  background: #fcffeb;
+  border: 1px solid #96ab62;
+  border-radius: 11px;
+  font: inherit;
+  color: inherit;
+  min-height: 42px;
+}
+.tracker select, .tools button { padding: 0 12px; }
+.tracker select:focus, .tools label:focus-within { outline: none; border-color: var(--deep); }
+.year button, .heading button {
+  border: none;
+  background: transparent;
+  color: var(--deep);
+  min-width: 36px;
+  min-height: 38px;
+  border-radius: 9px;
+}
+.year button, .card .heading button { font-size: 1.45rem; }
+.birthdays, .grid { display: grid; gap: 12px; }
+.birthdays { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+.birthdays button {
+  display: grid;
+  text-align: left;
+  padding: 10px 14px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  color: var(--muted);
+  font-size: .93rem;
+}
+.birthdays strong { font-size: 1.12rem; color: var(--ink); }
+.birthdays span { grid-column: 1 / -1; color: var(--deep); }
+.birthdays button:hover, .year button:hover, .heading button:hover { background: #e0f4a9; }
+.tools { margin-block: 20px 14px; }
+.tools label { min-width: 0; flex: 1; padding-inline: 12px; }
+.tools svg { color: var(--muted); width: 1.2em; }
+.tools input { background: transparent; border: none; outline: none; width: 100%; min-width: 0; }
+.tools button { font-weight: 600; }
+.tools button:hover, .tools button[aria-pressed='true'] { background: var(--deep); color: var(--paper); }
+.tracker summary { cursor: pointer; color: #374824; font-weight: 500; }
+.rules { margin: 2px 0 14px; }
+.grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: start; }
+.card { min-width: 0; overflow-wrap: anywhere; }
+.card .heading span { color: var(--muted); }
+.card .heading button[aria-pressed='true'] { color: #916000; }
+.card strong, .card h3 { color: var(--deep); }
+.boxes { flex-wrap: wrap; gap: 4px 16px; }
+.boxes label { min-height: 40px; cursor: pointer; }
+.boxes input { margin: 0; width: 20px; height: 20px; accent-color: var(--deep); cursor: pointer; }
+.preferences { margin-top: 6px; border-top: 1px solid #788f4266; padding-top: 10px; }
+.preferences section { margin-top: 14px; }
+.preferences section summary, .preferences > p { font-size: .93rem; color: var(--muted); }
+
+@media (max-width: 700px) {
+  .tracker h1 :global(.junimo) { width: 34px; }
+  .panel, .card { padding: 12px; }
+  .date h2 { width: 100%; }
+  .date, .year, .birthdays { gap: 4px; }
+  .date { justify-content: space-between; }
+  .year button { min-width: 27px; padding: 0; }
+  .tracker select, .tools button { padding-inline: 5px; }
+  .birthdays button { grid-template-columns: 1fr; padding: 7px 2px; text-align: center; }
+  .birthdays strong { font-size: 1rem; }
+  .tools label { padding-inline: 8px; gap: 4px; }
+}
+
+@media (max-width: 360px) {
+  .date h2 { width: auto; font-size: 1rem; }
+  .date select { flex: 1 1 45%; }
+  .tools label svg { display: none; }
+  .tools { font-size: .9rem; }
+}

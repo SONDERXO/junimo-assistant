@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import villagers from '../app/gift-tracker/villagers.json' with { type: 'json' };
+import { week, birthdays, readTracker } from '../app/gift-tracker/calendar.ts';
+
+test('all giftable villagers have five explicit tiers and birthdays', () => {
+  assert.equal(new Set(villagers.map(v => v.name)).size, 34);
+  for (const v of villagers) {
+    assert.ok(v.day >= 1 && v.day <= 28);
+    for (const tier of ['Love', 'Like', 'Neutral', 'Dislike', 'Hate']) {
+      assert.ok(v[tier][0].startsWith('Shared ' + tier), v.name + tier);
+      assert.ok(v[tier].every(item => item && item.trim() === item), v.name + tier);
+    }
+  }
+  const find = name => villagers.find(v => v.name === name);
+  assert.ok(!find('Leah').Like.some(item => item.includes('Pizza')));
+  assert.ok(find('Leah').Hate.includes('Pizza'));
+  assert.ok(find('Haley').Hate.includes('Prismatic Shard'));
+  assert.ok(find('Penny').Hate.includes("Rabbit's Foot"));
+  assert.ok(find('Krobus').Love.includes('Void Mayonnaise'));
+  assert.ok(find('Abigail').Love.includes('Monster Compendium'));
+});
+
+test('weeks start Sunday and continue across seasons and years', () => {
+  assert.equal(week(1, 'Spring', 6), 0);
+  assert.equal(week(1, 'Spring', 7), 1);
+  assert.equal(week(1, 'Spring', 28), week(1, 'Summer', 1));
+  assert.equal(week(1, 'Winter', 28), week(2, 'Spring', 6));
+  assert.notEqual(week(1, 'Spring', 1), week(2, 'Spring', 1));
+});
+
+test('birthdays include today and wrap into spring', () => {
+  const next = birthdays(villagers, 'Winter', 26, 1);
+  assert.deepEqual(next.slice(0, 2).map(v => [v.name, v.days]), [['Clint', 0], ['Kent', 6]]);
+});
+
+test('Kent first appears on the birthday calendar in year two', () => {
+  assert.equal(birthdays(villagers, 'Spring', 1, 1)[0].name, 'Lewis');
+  assert.equal(birthdays(villagers, 'Spring', 1, 2)[0].name, 'Kent');
+});
+
+test('storage accepts valid checks and recovers from invalid data', () => {
+  const state = { year: 2, season: 'Fall', day: 7, favorites: ['Leo'], checks: ['25-Leo-1'] };
+  assert.deepEqual(readTracker(JSON.stringify(state)), state);
+  for (const raw of ['{', null, JSON.stringify({ ...state, day: 29 }), JSON.stringify({ ...state, checks: 3 })]) {
+    assert.equal(readTracker(raw).year, 1);
+  }
+});
