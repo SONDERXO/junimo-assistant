@@ -6,7 +6,7 @@ Junimo Assistant is an unofficial Stardew Valley chat guide. It runs locally by 
 
 Import this repository into Vercel as a Next.js project. Set these variables for the Preview environment before building a preview branch.
 
-- Set `NEXT_PUBLIC_CHAT_PROVIDER` to `groq`. This also turns on the privacy notice beside the chat input.
+- Set `NEXT_PUBLIC_CHAT_PROVIDER` to `groq`.
 - Set `GROQ_API_KEY` to a private [Groq API key](https://console.groq.com/keys). Keep the key server-side. Never give it a public prefix.
 
 Redeploy after changing settings. Try “What does Abigail love? And what does she hate?” to test a model-backed reply. Built-in answers can work even if the key is missing.

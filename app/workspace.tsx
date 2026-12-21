@@ -17,10 +17,6 @@ import { GiftTracker } from './gift-tracker/tracker';
 import { CropPlanner } from './crop-planner/planner';
 import { FishingGuide } from './fishing-guide/guide';
 
-const privacyNote = process.env.NEXT_PUBLIC_CHAT_PROVIDER === 'groq'
-  ? 'Groq may process your question and recent messages. Avoid sharing personal details.'
-  : null;
-
 const greetings = [
   'Good to see you, farmer!',
   'What’s on the farm today?',
@@ -469,7 +465,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           </div>
           <div className="conversation-footer">
             {composer}
-            <p className="chat-note">{privacyNote ?? 'The AI can make mistakes. It’s important to double-check responses.'}</p>
+            <p className="chat-note">The AI can make mistakes. It’s important to double-check responses.</p>
           </div>
         </main>
       ) : (
@@ -479,7 +475,6 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             <span className="home-greeting">{greetings[greetingIndex]}</span>
           </h1>
           {composer}
-          {privacyNote && <p className="chat-note">{privacyNote}</p>}
           <div className="actions shortcuts" aria-label="Tools">
             <button type="button" onClick={() => setView('planner')}><Icon name="calendar" />Crop Planner</button>
             <button type="button" onClick={() => setView('gifts')}><Icon name="mail" />Gift Tracker</button>
