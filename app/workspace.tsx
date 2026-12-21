@@ -373,6 +373,10 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               sidebarMenu.current?.focus({ preventScroll: true });
             }} />
           {storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="nav-button"
+            aria-label="Privacy (opens in a new tab)" style={{ color: 'var(--muted)', marginTop: 'auto' }}>
+            <Icon name="shield" />Privacy
+          </a>
         </aside>
       </div>
 

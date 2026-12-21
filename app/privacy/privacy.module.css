@@ -1,0 +1,14 @@
+.page {
+  width: min(42rem, 100% - 32px);
+  margin: clamp(16px, 5vw, 64px) auto;
+  padding: clamp(20px, 5vw, 44px);
+  border-radius: 22px;
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.page a { color: inherit; text-underline-offset: 3px; }
+.page h1 { margin-top: 24px; }
+.page h2 { margin: 24px 0 0; font-size: 1.3em; }
+.page p { margin: 8px 0 0; }

@@ -1,4 +1,5 @@
 const shapes = {
+  shield: <path d="M12 3 4 6v5c0 5 4 8 8 10 4-2 8-5 8-10V6Z" />,
   palette: <>
     <path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3A2.2 2.2 0 0 1 16 14h2a3 3 0 0 0 3-3c0-4.5-4.5-8-9-8Z" />
     <path d="M7 12h.1M9 8h.1M13 7h.1M17 10h.1" strokeWidth="2.6" />
