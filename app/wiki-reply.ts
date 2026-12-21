@@ -23,14 +23,17 @@ export function checkWikiCitations(draft: string, notes: WikiNote[], previousRep
     if (!line.trim()) return [''];
     const leading = /^([ \t]*(?:[-*+] |\d+\. )?)((?:\[\d+\]\s*)+)/.exec(line);
     const trailing = /((?:\s*\[\d+\])+)\s*([.!?])?\s*$/.exec(line);
-    const markers = leading?.[2] ?? trailing?.[1] ?? '';
-    const text = leading ? leading[1] + line.slice(leading[0].length)
+    const draftText = leading ? leading[1] + line.slice(leading[0].length)
       : trailing ? line.slice(0, trailing.index).trimEnd() + (trailing[2] ?? '') : line;
+    const text = draftText.replace(/^(\s*(?:[-*+] |\d+\. )?)(?:according to|based on) (?:the )?(?:(?:wiki )?(?:notes?|sources?|passages?) )?(?:\[\d+\]\s*)+,\s*([a-z])/i,
+      (_, prefix, firstLetter: string) => prefix + firstLetter.toUpperCase(),
+    ).replace(/\s*\[\d+\]/g, '');
     const trimmed = text.trim();
     if (notes.some(({ title }) => title === trimmed || title.split(' / ').at(-1) === trimmed) ||
         (previousReply && previousLines.has(trimmed.toLowerCase()))) return [];
 
-    const references = markers ? [...new Set(Array.from(markers.matchAll(/\[(\d+)\]/g), ([, number]) => Number(number)))] : pageReferences;
+    const inlineReferences = [...new Set(Array.from(line.matchAll(/\[(\d+)\]/g), ([, number]) => Number(number)))];
+    const references = inlineReferences.length ? inlineReferences : pageReferences;
     if (!trimmed || !references.length || references.some((number) => !notes[number - 1]) ||
         /^unverified\b/i.test(trimmed) || /https?:\/\/|\]\(/i.test(trimmed)) {
       incomplete = true;
