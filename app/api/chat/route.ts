@@ -7,6 +7,7 @@ import { npcRosterAnswer, npcRosterReference } from '../../npc-roster';
 import { wikiNotesFor } from '../../wiki-notes';
 import { adviceFor } from '../../wiki-advice';
 import { wikiListAnswer } from '../../wiki-lists';
+import { qiOrderFor } from '../../qi-orders';
 import { relatedTitles, wikiArchiveNotesFor } from '../../wiki-archive';
 import { checkWikiCitations, unverifiedReply } from '../../wiki-reply';
 
@@ -82,12 +83,14 @@ export async function POST(request: Request) {
   const listAnswer = !compound && await wikiListAnswer(messages);
   if (listAnswer) return new Response(listAnswer);
 
+  const order = qiOrderFor(messages);
+  if (order?.answer && !compound) return new Response(order.answer);
   const wikiMatch = wikiNotesFor(lookupMessages);
   const cropMatch = !wikiMatch || compound ? cropNotesFor(lookupMessages) : undefined;
   const cropNotes = cropMatch?.notes ?? [];
   const wikiNotes = wikiMatch?.notes ?? [];
-  const starterNotes = [...wikiNotes.slice(0, cropNotes.length ? 2 : 3), ...cropNotes].slice(0, 3);
-  const answer = wikiMatch?.answer ?? cropMatch?.answer;
+  const starterNotes = [...(order?.notes ?? []), ...wikiNotes, ...cropNotes].slice(0, 3);
+  const answer = order ? undefined : wikiMatch?.answer ?? cropMatch?.answer;
   const asksForDetail = answer?.endsWith('?') && !starterNotes.length;
   if (answer && !compound && (!agreed || asksForDetail)) {
     return new Response(answer);
@@ -102,7 +105,7 @@ export async function POST(request: Request) {
   }
 
   const advice = adviceFor(lookupMessages);
-  if (advice?.answer && !compound && !agreed) return new Response(advice.answer);
+  if (advice?.answer && !compound && !agreed && !order) return new Response(advice.answer);
   const givingAdvice = advice && !compound && !agreed && !starterNotes.length &&
     !/\b(?:npcs?|villagers?|friend\w*|befriend|gifts?|marry|hearts?)\b/i.test(latest);
   if (givingAdvice) {
@@ -111,7 +114,7 @@ export async function POST(request: Request) {
       : 'Give me one specific action I can take. Include a relevant requirement if needed. Answer in at most two sentences, then stop.';
   }
   const archiveNotes = await wikiArchiveNotesFor(lookupMessages, !starterNotes.length || compound, advice?.subjects);
-  let notes = (starterNotes[0]?.id === 'farm-maps'
+  let notes = (order || starterNotes[0]?.id === 'farm-maps'
     ? [...starterNotes, ...archiveNotes]
     : [...archiveNotes, ...starterNotes, ...(advice?.notes ?? [])]).slice(0, 3);
   function clarify() {

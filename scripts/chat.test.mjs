@@ -103,3 +103,28 @@ test('short lists explain the limit instead of inventing more names', async () =
   assert.deepEqual(listedNames(response, 2), ['Slingshot', 'Master Slingshot']);
   assert.match(response, /only|found|verify/i);
 });
+
+test('Extended Family explains the order and carries it across follow-ups', async () => {
+  const turns = ['What is the extended family?'];
+  const intro = await ask(...turns);
+  assert.match(intro, /Qi/i);
+  assert.match(intro, /3 days|three days/i);
+  assert.match(intro, /20 Qi Gems/i);
+  turns.push(intro, 'How do I start it?');
+  const start = await ask(...turns);
+  assert.match(start, /100 Golden Walnuts/i);
+  turns.push(start, 'Where do I catch them?');
+  const locations = await ask(...turns);
+  for (const name of ['Glacierfish Jr.', 'Legend II', 'Ms. Angler', 'Radioactive Carp', 'Son of Crimsonfish']) {
+    assert.ok(locations.includes(name), locations);
+  }
+  assert.match(locations, /Mountain Lake/);
+  assert.match(await ask(...turns, locations, 'Do I need rain?'), /no rain|any weather|don.t need rain/i);
+  assert.match(await ask(...turns, locations, 'What is the reward?'), /20 Qi Gems/);
+  assert.match(await ask(...turns, locations, 'What does Abigail love?'), /Amethyst/);
+});
+
+test('other Qi orders have independent goals, deadlines and rewards', async () => {
+  assert.match(await ask("What's Qi's Kindness?"), /50 loved gifts[\s\S]*40 Qi Gems/);
+  assert.match(await ask('Explain Danger in the Deep'), /120[\s\S]*50 Qi Gems/);
+});
