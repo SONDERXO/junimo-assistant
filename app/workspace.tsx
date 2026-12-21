@@ -25,6 +25,7 @@ const greetings = [
 ];
 
 type WorkspaceView = 'chat' | 'history' | 'planner' | 'gifts' | 'fishing' | 'customize';
+const mobileLayout = '(max-width: 820px)';
 
 const replyNotes = ['Looking for useful notes…', 'Putting a reply together…', 'Still working on your reply…'];
 
@@ -193,6 +194,24 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     };
   }, [sidebarPreview]);
 
+  useEffect(() => {
+    const layout = window.matchMedia(mobileLayout);
+    function resetDrawer() {
+      setSidebarPinned(false);
+      setSidebarPreview(false);
+    }
+    layout.addEventListener('change', resetDrawer);
+    return () => layout.removeEventListener('change', resetDrawer);
+  }, []);
+
+  function navigateFromSidebar(destination: WorkspaceView) {
+    if (window.matchMedia(mobileLayout).matches || destination === 'customize') {
+      setSidebarPinned(false);
+      setSidebarPreview(false);
+    }
+    setView(destination);
+  }
+
   function toggleSidebar() {
     window.clearTimeout(previewCloseTimer.current);
     sidebarMenu.current?.focus({ preventScroll: true });
@@ -204,7 +223,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     followLatest.current = true;
     if (id === undefined) setGreetingIndex((current) => (current + 1) % greetings.length);
     setActiveId(id);
-    setView('chat');
+    navigateFromSidebar('chat');
     setPrompt('');
     setSelected(null);
   }
@@ -326,7 +345,11 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           aria-controls="navigation-drawer"
           aria-label={sidebarPinned ? 'Close sidebar' : sidebarPreview ? 'Keep sidebar open' : 'Open sidebar'}
           title={sidebarPinned ? 'Close' : sidebarPreview ? 'Keep open' : 'Menu'}
-          onPointerEnter={(event) => { if (event.pointerType === 'mouse' && !sidebarPinned) setSidebarPreview(true); }}
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse' && !sidebarPinned && !window.matchMedia(mobileLayout).matches) {
+              setSidebarPreview(true);
+            }
+          }}
           onClick={toggleSidebar}><Icon name={sidebarPinned ? 'collapse' : 'menu'} /></button>
         <aside id="navigation-drawer"
           className={`sidebar-drawer${sidebarOpen ? ' sidebar-open' : ''}${sidebarPreview ? ' sidebar-preview' : ''}`}
@@ -342,27 +365,23 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           </button>
           <button type="button" className="nav-button" aria-label="Chats" aria-current={view === 'history' || undefined}
             onClick={() => {
-              setView('history');
+              navigateFromSidebar('history');
               setSearch('');
             }}><Icon name="chat" />Chats</button>
           <button type="button" className="nav-button" aria-label="Crop Planner" aria-current={view === 'planner' || undefined}
-            onClick={() => setView('planner')}>
+            onClick={() => navigateFromSidebar('planner')}>
             <Icon name="calendar" />Crop Planner
           </button>
           <button type="button" className="nav-button" aria-label="Gift Tracker" aria-current={view === 'gifts' || undefined}
-            onClick={() => setView('gifts')}>
+            onClick={() => navigateFromSidebar('gifts')}>
             <Icon name="mail" />Gift Tracker
           </button>
           <button type="button" className="nav-button" aria-label="Fishing Guide" aria-current={view === 'fishing' || undefined}
-            onClick={() => setView('fishing')}>
+            onClick={() => navigateFromSidebar('fishing')}>
             <Icon name="fish" />Fishing Guide
           </button>
           <button type="button" className="nav-button" aria-current={view === 'customize' || undefined}
-            onClick={() => {
-              setView('customize');
-              setSidebarPreview(false);
-              setSidebarPinned(false);
-            }}>
+            onClick={() => navigateFromSidebar('customize')}>
             <Icon name="palette" />Customization
           </button>
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
@@ -374,6 +393,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             }} />
           {storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
           <a href="/privacy" target="_blank" rel="noopener noreferrer" className="nav-button"
+            onClick={() => { if (window.matchMedia(mobileLayout).matches) setSidebarPinned(false); }}
             aria-label="Privacy (opens in a new tab)" style={{ color: 'var(--muted)', marginTop: 'auto' }}>
             <Icon name="shield" />Privacy
           </a>
