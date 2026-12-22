@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import villagers from '../app/gift-tracker/villagers.json' with { type: 'json' };
 import { week, birthdays, readTracker, progress } from '../app/gift-tracker/calendar.ts';
 import { featuredGifts } from '../app/gift-tracker/featured.ts';
+import { readFarmDate } from '../app/farm-date.ts';
 
 test('all giftable villagers have five explicit tiers and birthdays', () => {
   assert.equal(new Set(villagers.map(v => v.name)).size, 34);
@@ -72,4 +73,21 @@ test('each villager has a local portrait and two illustrated loved gifts', () =>
       assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', file);
     }
   }
+});
+
+test('the farm date starts from the first valid saved tool date', () => {
+  const farm = { year: 3, season: 'Winter', day: 9 };
+  const gifts = JSON.stringify({ year: 2, season: 'Fall', day: 7, favorites: ['Leo'], checks: ['25-Leo-1'] });
+  const fishing = JSON.stringify({ season: 'Summer', day: 20, hour: 6 });
+  assert.deepEqual(readFarmDate(JSON.stringify(farm), gifts, fishing), farm);
+  assert.deepEqual(readFarmDate(null, gifts, fishing), { year: 2, season: 'Fall', day: 7 });
+  assert.deepEqual(readFarmDate(null, null, fishing), { year: 1, season: 'Summer', day: 20 });
+});
+
+test('a damaged farm date falls through to the next saved date', () => {
+  const gifts = JSON.stringify({ year: 2, season: 'Fall', day: 7 });
+  for (const raw of ['{', 'null', '[]', '{"year":0,"season":"Fall","day":7}', '{"year":1,"season":"Monsoon","day":7}', '{"year":1,"season":"Fall","day":29}']) {
+    assert.deepEqual(readFarmDate(raw, gifts), { year: 2, season: 'Fall', day: 7 }, raw);
+  }
+  assert.deepEqual(readFarmDate('{', null), { year: 1, season: 'Spring', day: 1 });
 });

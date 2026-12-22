@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { Icon } from '../icons';
+import { loadFarmDate, saveFarmDate } from '../farm-date';
 import { birthdays, progress, readTracker, seasons } from './calendar';
 import { featuredGifts } from './featured';
 import { Preferences } from './preferences';
@@ -22,7 +23,7 @@ function toggle(values: string[], value: string) {
 export function GiftTracker({ onBack }: { onBack: () => void }) {
   // The workspace mounts this view on navigation.
   const [tracker, setTracker] = useState(() => {
-    try { return readTracker(localStorage.getItem(storageKey)); }
+    try { return { ...readTracker(localStorage.getItem(storageKey)), ...loadFarmDate() }; }
     catch { return readTracker(null); }
   });
   const [saveFailed, setSaveFailed] = useState(false);
@@ -50,6 +51,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
     setTracker(next);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));
+      if (change.year || change.season || change.day) saveFarmDate(next);
       setSaveFailed(false);
     } catch {
       setSaveFailed(true);
@@ -110,7 +112,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
         <summary>Two gifts per week · Resets Sunday</summary>
         <p>Mark one box per regular gift, up to one per day. You can still give a birthday gift after both boxes are full.
           Stardrop Tea doesn’t use a box. Spouses can receive a daily gift beyond this weekly checklist.</p>
-        <p>Change the in-game date above to switch weeks. Your checks and favorites stay in this browser.
+        <p>Change the in-game date above to switch weeks. Fishing Guide uses the same date. Your checks and favorites stay in this browser.
           Gift preferences cover the base game in version 1.6.</p>
       </details>
       {!matches.length && <p role="status">{filter === 'Favorites' && !favorites.length

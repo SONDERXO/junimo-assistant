@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { loadFarmDate, saveFarmDate } from '../farm-date';
 import { Icon } from '../icons';
 import { FishCard } from './card';
 import catalog from './fish.json';
@@ -21,7 +22,8 @@ const filters = ['All fish', 'Catchable now', 'Favorites', 'Legendary', 'Special
 type Filter = typeof filters[number];
 
 function loadGuide() {
-  try { return readGuide(localStorage.getItem(key), catalog); }
+  const { season, day } = loadFarmDate();
+  try { return { ...readGuide(localStorage.getItem(key), catalog), season, day }; }
   catch { return defaults; }
 }
 
@@ -38,6 +40,7 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
     setState(next);
     try {
       localStorage.setItem(key, JSON.stringify(next));
+      if (change.season || change.day) saveFarmDate({ ...loadFarmDate(), season: next.season, day: next.day });
       setFailed(false);
     } catch {
       setFailed(true);
@@ -119,7 +122,7 @@ export function FishingGuide({ onBack }: { onBack: () => void }) {
                 Choose Dry for sun, wind or snow. Winter rain in the valley needs a Rain Totem.</p>
               <p>Assumes access to the listed waters, a regular rod and no Magic Bait. Use your level after buffs.
                 Locations are common fishing spots, with limited farm coverage. Island means Ginger Island.</p>
-              <p>Prices exclude profession bonuses. Favorites and conditions save in this browser.</p>
+              <p>Season and day are shared with Gift Tracker. Prices exclude profession bonuses. Favorites and conditions save in this browser.</p>
             </details>
           </div>
         </section>
