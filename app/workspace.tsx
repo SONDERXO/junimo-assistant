@@ -121,6 +121,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   const historyTitle = useRef<HTMLHeadingElement>(null);
   const messageList = useRef<HTMLDivElement>(null);
   const sidebarMenu = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLElement>(null);
   const previewCloseTimer = useRef<number | undefined>(undefined);
   const followLatest = useRef(true);
   const sidebarOpen = sidebarPinned || sidebarPreview;
@@ -203,6 +204,12 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     layout.addEventListener('change', resetDrawer);
     return () => layout.removeEventListener('change', resetDrawer);
   }, []);
+
+  useLayoutEffect(() => {
+    if (!sidebarPinned || !window.matchMedia(mobileLayout).matches) return;
+    drawer.current?.scrollTo(0, 0);
+    drawer.current?.querySelector<HTMLButtonElement>('.sidebar-close')?.focus({ preventScroll: true });
+  }, [sidebarPinned]);
 
   function navigateFromSidebar(destination: WorkspaceView) {
     if (window.matchMedia(mobileLayout).matches || destination === 'customize') {
@@ -351,12 +358,20 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             }
           }}
           onClick={toggleSidebar}><Icon name={sidebarPinned ? 'collapse' : 'menu'} /></button>
-        <aside id="navigation-drawer"
+        <aside id="navigation-drawer" ref={drawer}
+          onKeyDown={event => {
+            if (event.key === 'Escape' && window.matchMedia(mobileLayout).matches &&
+                !event.currentTarget.querySelector('dialog[open]')) toggleSidebar();
+          }}
           className={`sidebar-drawer${sidebarOpen ? ' sidebar-open' : ''}${sidebarPreview ? ' sidebar-preview' : ''}`}
           aria-label="Navigation" inert={!sidebarOpen}>
           <div className="sidebar-header">
             <button type="button" className="sidebar-title" aria-label="Junimo Assistant — New chat" onClick={() => openChat()}>
-              <span className="sidebar-title-accent">Junimo</span><br />Assistant
+              <span className="junimo" aria-hidden="true" />
+              <span className="sidebar-title-accent">Junimo</span><br />{' '}Assistant
+            </button>
+            <button type="button" className="sidebar-close" aria-label="Close sidebar" onClick={toggleSidebar}>
+              <Icon name="close" />
             </button>
           </div>
           <button type="button" className="nav-button" aria-label="New chat" aria-current={(view === 'chat' && !activeChat) || undefined}
@@ -392,9 +407,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               sidebarMenu.current?.focus({ preventScroll: true });
             }} />
           {storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="nav-button"
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="nav-button sidebar-privacy"
             onClick={() => { if (window.matchMedia(mobileLayout).matches) setSidebarPinned(false); }}
-            aria-label="Privacy (opens in a new tab)" style={{ color: 'var(--muted)', marginTop: 'auto' }}>
+            aria-label="Privacy (opens in a new tab)">
             <Icon name="shield" />Privacy
           </a>
         </aside>
