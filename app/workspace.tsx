@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
+import { version } from '../package.json';
 import { maxContextMessages, maxPromptLength } from './chat-message';
 import type { ChatMessage } from './chat-message';
 import { createReplyProgress, readReply } from './chat-reply';
@@ -407,11 +408,14 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
               sidebarMenu.current?.focus({ preventScroll: true });
             }} />
           {storageError && <p role="status">Chat changes could not be saved in this browser.</p>}
-          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="nav-button sidebar-privacy"
-            onClick={() => { if (window.matchMedia(mobileLayout).matches) setSidebarPinned(false); }}
-            aria-label="Privacy (opens in a new tab)">
-            <Icon name="shield" />Privacy
-          </a>
+          <footer className="sidebar-footer">
+            <a href="/privacy" target="_blank" rel="noopener noreferrer" className="nav-button sidebar-privacy"
+              onClick={() => { if (window.matchMedia(mobileLayout).matches) setSidebarPinned(false); }}
+              aria-label="Privacy (opens in a new tab)">
+              <Icon name="shield" />Privacy
+            </a>
+            <small>v{version}</small>
+          </footer>
         </aside>
       </div>
 
