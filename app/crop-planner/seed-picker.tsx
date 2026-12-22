@@ -5,9 +5,8 @@ import type { CropSeason, CropSeed } from '../crop-catalog';
 import { Icon } from '../icons';
 import { CropIcon } from './crop-icon';
 import { NumberField } from './number-field';
+import type { AddedSeed } from './saved-plan';
 import styles from './planner.module.css';
-
-export type AddedSeed = { id: string; crop: CropSeed; custom?: boolean };
 
 export function SeedPicker({ season, options, onAdd }: {
   season: CropSeason;

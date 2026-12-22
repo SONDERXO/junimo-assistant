@@ -419,10 +419,11 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         </aside>
       </div>
 
-      <CropPlanner hidden={view !== 'planner'} onBack={() => setView('chat')} />
       {view === 'customize' ? <Customization {...appearance} onBack={() => setView('chat')} />
         : view === 'fishing' ? <FishingGuide onBack={() => setView('chat')} />
-        : view === 'gifts' ? <GiftTracker onBack={() => setView('chat')} /> : view === 'planner' ? null : view === 'history' ? (
+        : view === 'gifts' ? <GiftTracker onBack={() => setView('chat')} />
+        // Saved plans exist only in the browser, so skip the planner while prerendering.
+        : view === 'planner' ? chatsLoaded && <CropPlanner onBack={() => setView('chat')} /> : view === 'history' ? (
         <main className="history">
           <header className="history-header">
             <h1 ref={historyTitle} tabIndex={-1}>Chats</h1>

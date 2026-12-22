@@ -3,25 +3,33 @@
 import { useId, useState } from 'react';
 import { cropSeasons, cropSource, planCrop, recommendedCrops, seasonDays, seasons } from '../crops';
 import { cropCatalog } from '../crop-catalog';
-import type { CropSeason, CropSeed } from '../crop-catalog';
+import type { CropSeed } from '../crop-catalog';
+import { loadFarmDate } from '../farm-date';
 import { Icon } from '../icons';
 import { CropIcon } from './crop-icon';
 import { NumberField } from './number-field';
 import { SeedPicker } from './seed-picker';
-import type { AddedSeed } from './seed-picker';
+import { defaultInputs, readPlan, writePlan } from './saved-plan';
+import type { SavedPlan } from './saved-plan';
 import { ToolTitle } from '../tool-title';
 import styles from './planner.module.css';
 
-const defaults = { day: '1', budget: '500', tiles: '24' };
+const storageKey = 'junimo.planner.v1';
 
 const gold = new Intl.NumberFormat('en-US');
 
-export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () => void }) {
-  const [season, setSeason] = useState<CropSeason>('spring');
-  const [seasonInputs, setSeasonInputs] = useState<Partial<Record<CropSeason, typeof defaults>>>({});
-  const [addedSeeds, setAddedSeeds] = useState<Partial<Record<CropSeason, AddedSeed[]>>>({});
-  const [inventory, setInventory] = useState<Record<string, string | undefined>>({});
-  const values = seasonInputs[season] ?? defaults;
+function loadPlan() {
+  const farmDate = loadFarmDate();
+  try { return readPlan(localStorage.getItem(storageKey), farmDate, cropCatalog); }
+  catch { return readPlan(null, farmDate, cropCatalog); }
+}
+
+export function CropPlanner({ onBack }: { onBack: () => void }) {
+  // The workspace mounts this view on navigation.
+  const [plan, setPlan] = useState(loadPlan);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const { season, inputs, added: addedSeeds, inventory } = plan;
+  const values = inputs[season] ?? defaultInputs;
   const { label, reference } = cropSeasons[season];
   const winter = season === 'winter';
   const added = addedSeeds[season] ?? [];
@@ -42,17 +50,33 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
   const options = cropCatalog.filter((crop) => crop.seasons.includes(season) && !added.some(({ id }) => id === crop.name))
     .sort((a, b) => (a.seedName ?? a.name).localeCompare(b.seedName ?? b.name));
 
+  function update(change: Partial<SavedPlan>) {
+    const next = { ...plan, ...change };
+    setPlan(next);
+    try {
+      localStorage.setItem(storageKey, writePlan(next));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
+  }
+
+  function setOwned(id: string, count: string | undefined) {
+    update({ inventory: { ...inventory, [`${season}:${id}`]: count } });
+  }
+
   return (
-    <main className={`planner-view ${styles.planner}`} data-season={season} hidden={hidden} aria-labelledby="planner-title">
+    <main className={`planner-view ${styles.planner}`} data-season={season} aria-labelledby="planner-title">
       <header className="history-header">
         <ToolTitle tool="planner" />
         <div className="actions"><button type="button" onClick={onBack}>Back to chat</button></div>
       </header>
+      {saveFailed && <p role="alert">This browser couldn’t save your plan. It’ll be lost when you leave Crop Planner.</p>}
       <div className={styles.seasons} role="group" aria-label="Planting season">
         {seasons.map((option) => (
           <button key={option} type="button" data-season={option} aria-pressed={season === option}
             onClick={() => {
-              setSeason(option);
+              update({ season: option });
               window.scrollTo(0, 0);
             }}>
             <span><Icon name={cropSeasons[option].icon} /></span>{cropSeasons[option].label}
@@ -68,7 +92,7 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
                 <label htmlFor={`planner-${key}`}>{label}</label>
                 <NumberField id={`planner-${key}`} label={label.toLowerCase()} min={min} max={max} value={values[key]}
                   aria-invalid={invalid || undefined} aria-describedby={`planner-${key}-hint`}
-                  onValueChange={(next) => setSeasonInputs({ ...seasonInputs, [season]: { ...values, [key]: next } })} />
+                  onValueChange={(next) => update({ inputs: { ...inputs, [season]: { ...values, [key]: next } } })} />
                 <small id={`planner-${key}-hint`}>{invalid ? `Enter a whole number from ${gold.format(min)} to ${gold.format(max)}.` : hint}</small>
               </div>
             );
@@ -76,10 +100,7 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
         </div>
       </section>
       <SeedPicker key={season} season={season} options={options} onAdd={(seed) => {
-        setAddedSeeds((previous) => {
-          const seeds = previous[season] ?? [];
-          return seeds.some(({ id }) => id === seed.id) ? previous : { ...previous, [season]: [...seeds, seed] };
-        });
+        if (!added.some(({ id }) => id === seed.id)) update({ added: { ...addedSeeds, [season]: [...added, seed] } });
       }} />
       {added.length > 0 && (
         <section className={styles.recommendations} aria-labelledby="comparison-title">
@@ -88,8 +109,8 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
             {added.map(({ id, crop, custom }) => (
               <CropCard key={id} crop={crop} label={label} plot={invalidFields.length ? undefined : plot} custom={custom}
                 owned={inventory[`${season}:${id}`]}
-                onOwned={(count) => setInventory((previous) => ({ ...previous, [`${season}:${id}`]: count }))}
-                onRemove={() => setAddedSeeds((previous) => ({ ...previous, [season]: (previous[season] ?? []).filter((seed) => seed.id !== id) }))} />
+                onOwned={(count) => setOwned(id, count)}
+                onRemove={() => update({ added: { ...addedSeeds, [season]: added.filter((seed) => seed.id !== id) } })} />
             ))}
           </div>
         </section>
@@ -106,7 +127,7 @@ export function CropPlanner({ hidden, onBack }: { hidden: boolean; onBack: () =>
           {topPicks.map(({ crop, rank }) => (
             <CropCard key={crop.name} crop={crop} label={label} plot={plot} rank={rank}
               owned={inventory[`${season}:${crop.name}`]}
-              onOwned={(count) => setInventory((previous) => ({ ...previous, [`${season}:${crop.name}`]: count }))} />
+              onOwned={(count) => setOwned(crop.name, count)} />
           ))}
         </div>
       </section>

@@ -10,7 +10,7 @@
 }
 
 * { box-sizing: border-box; }
-:root:has(.planner-view:not([hidden])), .chat-list { scrollbar-color: var(--olive) var(--paper); }
+:root:has(.planner-view), .chat-list { scrollbar-color: var(--olive) var(--paper); }
 :root:has(.conversation) {
   --conversation-footer-fade: 18px;
   --conversation-footer-bottom: max(clamp(8px, 1.5dvh, 16px), env(safe-area-inset-bottom));

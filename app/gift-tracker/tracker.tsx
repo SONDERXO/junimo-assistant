@@ -112,7 +112,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
         <summary>Two gifts per week · Resets Sunday</summary>
         <p>Mark one box per regular gift, up to one per day. You can still give a birthday gift after both boxes are full.
           Stardrop Tea doesn’t use a box. Spouses can receive a daily gift beyond this weekly checklist.</p>
-        <p>Change the in-game date above to switch weeks. Fishing Guide uses the same date. Your checks and favorites stay in this browser.
+        <p>Change the in-game date above to switch weeks. Fishing Guide uses the same date, and Crop Planner opens on it. Your checks and favorites stay in this browser.
           Gift preferences cover the base game in version 1.6.</p>
       </details>
       {!matches.length && <p role="status">{filter === 'Favorites' && !favorites.length
