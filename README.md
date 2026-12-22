@@ -1,46 +1,57 @@
+<div align="center">
+
+<img src="public/junimo.png" width="88" alt="">
+
 # Junimo Assistant
 
-Junimo Assistant is an unofficial Stardew Valley chat guide. It runs locally by default.
+**Plan your crops, remember gifts, find fish, and ask for Stardew Valley advice.**
 
-## Optional hosted preview
+[**Open Junimo Assistant**](https://junimo-assistant.vercel.app) · [Run locally](docs/local-setup.md) · [Report a problem](https://github.com/SONDERXO/junimo-assistant/issues/new/choose)
 
-Import this repository into Vercel as a Next.js project. Set these variables for the Preview environment before building a preview branch.
+</div>
 
-- Set `NEXT_PUBLIC_CHAT_PROVIDER` to `groq`.
-- Set `GROQ_API_KEY` to a private [Groq API key](https://console.groq.com/keys). Keep the key server-side. Never give it a public prefix.
+## Plan a day on the farm
 
-Redeploy after changing settings. Try “What does Abigail love? And what does she hate?” to test a model-backed reply. Built-in answers can work even if the key is missing.
+| <img src="public/tool-titles/planner.svg" width="24" alt=""> Crop Planner | <img src="public/tool-titles/gift.svg" width="24" alt=""> Gift Tracker | <img src="public/tool-titles/fishing.svg" width="24" alt=""> Fishing Guide |
+| :--- | :--- | :--- |
+| Compare seeds for your planting day, budget, and available tiles. See how many harvests fit before the season ends. | Check birthdays and gift preferences for 34 villagers. Mark gifts as you give them and see who still has gifts remaining this week. | Search by fish or location. Use **Catchable now** to filter by season, time, weather, and fishing spot. |
+| ![Spring seed costs, harvest dates and estimated profit for Green Beans](docs/images/crop-planner.png) | ![Abigail and Alex with loved gifts and weekly checkboxes](docs/images/gift-tracker.png) | ![Fish cards showing locations, seasons, weather and times](docs/images/fishing-guide.png) |
 
-The preview uses Qwen 3.8 27B on Groq. Recent messages and selected notes may be sent to Groq for drafting and verification. Saved chats stay in the browser. The sidebar links to the [privacy page](https://junimo-assistant.vercel.app/privacy).
+**Try it on Spring 1.** Enter 500g and your free tiles in Crop Planner. Check the birthday list before heading into town, then use Fishing Guide to pick a spot for the evening.
 
-Hosted chat searches the [bundled English wiki snapshot](data/README.md) on the server. Local Ollama still uses the optional import below.
+## Ask Junimo
 
-Each server instance allows up to ten model calls per rolling minute. One reply can use several calls. [Groq account limits](https://console.groq.com/docs/rate-limits) also apply. Keep preview access restricted until shared usage controls are in place.
+Start with a question and add details as you go. Junimo uses recent messages in the same conversation to understand follow-ups.
 
-## Run on Windows
+> How do I start farming?<br>
+> What if I only have 500g in Spring?
 
-1. Install [Node.js](https://nodejs.org/) and [Ollama for Windows](https://docs.ollama.com/windows). Launch Ollama from the Windows Start menu and leave it running in the background.
-2. Open a fresh PowerShell window and run `ollama --version`. If PowerShell cannot find `ollama` in an existing terminal, restart the terminal app or IDE so it picks up the installer’s PATH update.
-3. Run `ollama pull qwen2.5:3b` once to download Junimo’s default model (about 1.9 GB). Wait for the download to finish.
-4. In this project's folder, run `npm.cmd ci`, then `npm.cmd run dev`.
-5. Open [http://localhost:3000](http://localhost:3000) and send a message.
+Pin a useful chat, give it a name, or group it with other plans for your farm. You can stop a reply and retry it. Chat is still in development and can make mistakes, especially with mods or different game versions.
 
-If you use another local model, set `OLLAMA_MODEL` to its exact name in a local `.env.local` file and restart the app.
+## Make it yours
 
-The browser sends recent messages to `/api/chat`. When Junimo needs to generate a reply, the Next.js server asks Ollama on the same computer to draft it and check its gameplay claims before sending it back. Chat history, names, pins, and groups are saved in the current browser.
+Choose from six palettes and eight Junimo colors. Preview a combination before saving it, or reset to the original look.
 
-Junimo checks local Stardew Valley Wiki references for gameplay questions. Exact lookups and supported seed budgets use built-in wiki records and the Crop Planner’s calculations. For broader questions, Junimo searches the imported archive and gives Ollama up to three relevant passages or records to draft and check the reply. If Junimo can’t verify a detail, it says so. To stop an active reply, use the stop button in the composer. Your message stays in the chat so you can retry.
+<details>
+<summary>See the mobile home screen and customization controls</summary>
 
-The starter index works offline and covers selected base-game topics. Its facts come from the [Stardew Valley Wiki](https://stardewvalleywiki.com/), which publishes its text under [CC BY-NC-SA 3.0](https://stardewvalleywiki.com/Stardew_Valley_Wiki:Copyrights).
+<p align="center">
+  <img src="docs/images/home.png" height="385" alt="Junimo greeting and shortcuts to the three tools">
+  <img src="docs/images/customization.png" height="385" alt="Palette and Junimo color controls with a live preview">
+</p>
 
-## Import the English wiki archive
+</details>
 
-Download the [October 2026 Kiwix snapshot](https://download.kiwix.org/zim/other/stardewvalleywiki_en_all_2026-10.zim) or a newer English snapshot. With Python installed, run these commands in PowerShell from the project folder. Replace the archive path with the location of your download.
+## Play online or run locally
 
-```powershell
-py -m venv .wiki-tools
-.\.wiki-tools\Scripts\python.exe -m pip install libzim==4.1.0 beautifulsoup4==4.14.3
-.\.wiki-tools\Scripts\python.exe scripts/import-wiki.py 'C:\path\to\stardewvalleywiki_en_all_2026-10.zim'
-```
+- **[Web app](https://junimo-assistant.vercel.app)** · Open it on desktop or mobile. Vercel hosts the site. Groq may process recent messages and selected game notes for AI replies.
+- **[Windows setup](docs/local-setup.md)** · Run the app with Ollama on your computer. No hosted model key is needed.
+- **[Privacy](https://junimo-assistant.vercel.app/privacy)** · Chats and preferences stay in the browser where you saved them. Learn what gets sent when you ask a question and how to clear your data.
 
-The importer saves searchable text from the snapshot’s English articles, including headings, lists, and tables, under `%LOCALAPPDATA%\JunimoAssistant\wiki-index.json`. Restart the app after refreshing the index. Junimo searches the archive offline, so its coverage reflects the snapshot you imported. The archive and generated index are local data downloads.
+## Project resources
+
+[Contributing and tests](CONTRIBUTING.md) · [Deployment](docs/deployment.md) · [Wiki snapshot](data/README.md) · [Suggest a feature](https://github.com/SONDERXO/junimo-assistant/issues/new?template=feature_request.md)
+
+Junimo Assistant is an unofficial, noncommercial fan project. Stardew Valley and its artwork belong to ConcernedApe. See the [crop](public/crops/credits.txt), [gift](public/gifts/credits.txt), and [fish](public/fish/credits.txt) credits and the [fish data license](public/fish/stardew-valley-data-LICENSE.txt).
+
+The adapted [Stardew Valley Wiki dataset](data/README.md) is credited to the wiki contributors and shared under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/).

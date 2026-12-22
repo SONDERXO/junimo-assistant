@@ -13,7 +13,7 @@ Keep this attribution and license with the dataset.
 
 ## Refresh the hosted copy
 
-Run the [local importer](../README.md#import-the-english-wiki-archive) first. From the repository root in PowerShell, run
+Run the [local importer](../docs/local-setup.md#import-the-english-wiki-archive) first. From the repository root in PowerShell, run
 
 ```powershell
 node -e "const fs = require('node:fs'); const data = fs.readFileSync(process.env.LOCALAPPDATA + '/JunimoAssistant/wiki-index.json'); fs.writeFileSync('data/wiki-index.json.gz', require('node:zlib').gzipSync(data, { level: 9 }))"
