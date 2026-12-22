@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import villagers from '../app/gift-tracker/villagers.json' with { type: 'json' };
 import { week, birthdays, readTracker, progress } from '../app/gift-tracker/calendar.ts';
-import { featuredGifts } from '../app/gift-tracker/featured.ts';
+import { featuredGifts, giftMatches, searchVillagers } from '../app/gift-tracker/featured.ts';
 import { readFarmDate } from '../app/farm-date.ts';
 
 test('all giftable villagers have five explicit tiers and birthdays', () => {
@@ -90,4 +90,27 @@ test('a damaged farm date falls through to the next saved date', () => {
     assert.deepEqual(readFarmDate(raw, gifts), { year: 2, season: 'Fall', day: 7 }, raw);
   }
   assert.deepEqual(readFarmDate('{', null), { year: 1, season: 'Spring', day: 1 });
+});
+
+test('gift search finds personal loves and likes by item name', () => {
+  const abigail = villagers.find(v => v.name === 'Abigail');
+  assert.deepEqual(giftMatches(abigail, ' amethyst '), { loves: ['Amethyst'], likes: [] });
+  assert.deepEqual(giftMatches(abigail, 'quartz'), { loves: [], likes: ['Quartz'] });
+  assert.deepEqual(giftMatches(abigail, 'Holly'), { loves: [], likes: [] });
+});
+
+test('gift search ignores shared rules, exceptions and very short terms', () => {
+  const person = { Love: ['Shared Loves'], Like: ['Shared Likes (except Vegetables)', 'All Eggs (except Void Egg)'] };
+  for (const term of ['shared', 'vegetables', 'void', 'eg', '']) {
+    assert.deepEqual(giftMatches(person, term), { loves: [], likes: [] }, term);
+  }
+  assert.deepEqual(giftMatches(person, 'egg').likes, ['All Eggs (except Void Egg)']);
+});
+
+test('an exact villager name finds only that villager', () => {
+  const find = query => searchVillagers(villagers, query).map(person => person.name);
+  for (const { name } of villagers) assert.deepEqual(find(name.toLowerCase()), [name]);
+  assert.deepEqual(find('dwarf gadget'), ['Maru']);
+  assert.ok(find('amethyst').includes('Abigail'));
+  assert.equal(find('').length, 34);
 });

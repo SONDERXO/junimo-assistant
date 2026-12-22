@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../icons';
 import { loadFarmDate, saveFarmDate } from '../farm-date';
 import { birthdays, progress, readTracker, seasons } from './calendar';
-import { featuredGifts } from './featured';
+import { featuredGifts, giftMatches, searchVillagers } from './featured';
 import { Preferences } from './preferences';
 import villagers from './villagers.json';
 import { ToolTitle } from '../tool-title';
@@ -33,10 +33,10 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
   const { year, season, day, checks, favorites } = tracker;
   const calendar = birthdays(villagers, season, day, year);
   const people = filter === 'Birthdays' ? calendar : villagers;
-  const matches = people.filter(person => {
+  const matches = searchVillagers(people, search).filter(person => {
     if (filter === 'Favorites' && !favorites.includes(person.name)) return false;
     if (filter === 'Gifts remaining' && !progress(person, tracker).remaining) return false;
-    return person.name.toLowerCase().includes(search.trim().toLowerCase());
+    return true;
   });
 
   function browse(next: typeof filter, query: string) {
@@ -94,7 +94,7 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
       </section>
       <div ref={directory} />
       <div className={styles.tools}>
-        <label><Icon name="search" /><input type="search" aria-label="Search villagers" placeholder="Search villagers"
+        <label><Icon name="search" /><input type="search" aria-label="Search villagers or gifts" placeholder="Search villagers or gifts"
           value={search} onChange={event => browse(filter, event.target.value)} /></label>
         <div role="group" aria-label="Villager filters">
           {filters.map(option => (
@@ -116,11 +116,14 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
           Gift preferences cover the base game in version 1.6.</p>
       </details>
       {!matches.length && <p role="status">{filter === 'Favorites' && !favorites.length
-        ? 'Select the heart beside a villager to add them here.' : search ? 'No villagers match your search.' : 'All weekly gifts are checked off.'}</p>}
+        ? 'Select the heart beside a villager to add them here.' : search ? 'No villager or personal gift matches. Gifts shared by most villagers are under Gift preferences.' : 'All weekly gifts are checked off.'}</p>}
       <div className={styles.grid}>
         {matches.map(person => {
           const { name } = person;
           const favorite = favorites.includes(name);
+          const featured = featuredGifts(person);
+          const { loves, likes } = giftMatches(person, search);
+          const otherLoves = loves.filter(gift => !featured.some(({ name }) => name === gift));
           const { unavailable, today, prefix, bonus, given } = progress(person, tracker);
           return (
             <article className={styles.card} key={name} data-today={today}>
@@ -137,10 +140,12 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
               </div>
               <div className={styles.loves}>
                 <strong>Loves</strong>
-                {featuredGifts(person).map(gift => (
+                {featured.map(gift => (
                   <span key={gift.name}><img src={`/gifts/${gift.icon}.webp`} width="26" height="26" loading="lazy" alt="" />{gift.name}</span>
                 ))}
               </div>
+              {otherLoves.length > 0 && <p><strong>Also loves</strong> {otherLoves.join(' · ')}</p>}
+              {likes.length > 0 && <p><strong>Likes</strong> {likes.join(' · ')}</p>}
               {unavailable ? <p>Available from Year 2</p> : <div className={styles.boxes}>
                 <strong data-complete={given === 2}>{given}/2 this week</strong>
                 {(bonus ? [1, 2, 3] : [1, 2]).map(slot => {
