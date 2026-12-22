@@ -26,6 +26,10 @@ const greetings = [
 ];
 
 type WorkspaceView = 'chat' | 'history' | 'planner' | 'gifts' | 'fishing' | 'customize';
+// Each tool has a page under app/ so its address still works after a refresh.
+const toolPaths: Partial<Record<WorkspaceView, string>> = {
+  planner: '/crop-planner', gifts: '/gift-tracker', fishing: '/fishing-guide',
+};
 const mobileLayout = '(max-width: 820px)';
 
 const replyNotes = ['Looking for useful notes…', 'Putting a reply together…', 'Still working on your reply…'];
@@ -139,6 +143,15 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
   }, []);
 
   useEffect(() => {
+    function followAddress() {
+      const tool = Object.entries(toolPaths).find(([, path]) => path === window.location.pathname);
+      setView(tool ? tool[0] as WorkspaceView : 'chat');
+    }
+    window.addEventListener('popstate', followAddress);
+    return () => window.removeEventListener('popstate', followAddress);
+  }, []);
+
+  useEffect(() => {
     if (!chatsLoaded) return;
     try {
       localStorage.setItem(chatStorageKey, JSON.stringify(chats));
@@ -212,12 +225,19 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     drawer.current?.querySelector<HTMLButtonElement>('.sidebar-close')?.focus({ preventScroll: true });
   }, [sidebarPinned]);
 
+  // Change the address without loading a page, so a pending reply keeps going.
+  function showView(next: WorkspaceView) {
+    setView(next);
+    const path = toolPaths[next] ?? '/';
+    if (path !== window.location.pathname) window.history.pushState(null, '', path);
+  }
+
   function navigateFromSidebar(destination: WorkspaceView) {
     if (window.matchMedia(mobileLayout).matches || destination === 'customize') {
       setSidebarPinned(false);
       setSidebarPreview(false);
     }
-    setView(destination);
+    showView(destination);
   }
 
   function toggleSidebar() {
@@ -419,11 +439,12 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
         </aside>
       </div>
 
-      {view === 'customize' ? <Customization {...appearance} onBack={() => setView('chat')} />
-        : view === 'fishing' ? <FishingGuide onBack={() => setView('chat')} />
-        : view === 'gifts' ? <GiftTracker onBack={() => setView('chat')} />
-        // Saved plans exist only in the browser, so skip the planner while prerendering.
-        : view === 'planner' ? chatsLoaded && <CropPlanner onBack={() => setView('chat')} /> : view === 'history' ? (
+      {view === 'customize' ? <Customization {...appearance} onBack={() => showView('chat')} />
+        // Tools read saved data as they mount, so skip them while prerendering.
+        : view === 'fishing' ? chatsLoaded && <FishingGuide onBack={() => showView('chat')} />
+        : view === 'gifts' ? chatsLoaded && <GiftTracker onBack={() => showView('chat')} />
+        : view === 'planner' ? chatsLoaded && <CropPlanner onBack={() => showView('chat')} />
+        : view === 'history' ? (
         <main className="history">
           <header className="history-header">
             <h1 ref={historyTitle} tabIndex={-1}>Chats</h1>
@@ -520,9 +541,9 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
           </h1>
           {composer}
           <div className="actions shortcuts" aria-label="Tools">
-            <button type="button" onClick={() => setView('planner')}><Icon name="calendar" />Crop Planner</button>
-            <button type="button" onClick={() => setView('gifts')}><Icon name="mail" />Gift Tracker</button>
-            <button type="button" onClick={() => setView('fishing')}><Icon name="fish" />Fishing Guide</button>
+            <button type="button" onClick={() => showView('planner')}><Icon name="calendar" />Crop Planner</button>
+            <button type="button" onClick={() => showView('gifts')}><Icon name="mail" />Gift Tracker</button>
+            <button type="button" onClick={() => showView('fishing')}><Icon name="fish" />Fishing Guide</button>
           </div>
           <DevelopmentNotice />
         </main>
