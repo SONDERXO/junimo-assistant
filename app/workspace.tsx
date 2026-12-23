@@ -423,6 +423,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             onClick={() => navigateFromSidebar('customize')}>
             <Icon name="palette" />Customization
           </button>
+          <hr className="sidebar-divider" />
           <Feedback />
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
             activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
