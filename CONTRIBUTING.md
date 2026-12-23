@@ -23,6 +23,8 @@ Run the data and asset checks without starting a server.
 node --test scripts/archive.test.mjs scripts/crops.test.mjs scripts/fishing.test.mjs scripts/gifts.test.mjs scripts/reply.test.mjs
 ```
 
+GitHub runs these checks and the production build on every pull request and push to `main`.
+
 For the conversation tests, start the app with `npm.cmd run dev`. In a second PowerShell window, run
 
 ```powershell

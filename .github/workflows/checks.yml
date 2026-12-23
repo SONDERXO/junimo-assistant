@@ -1,0 +1,23 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # chat.test.mjs needs a running app and Ollama, so run it locally.
+      - run: node --test scripts/archive.test.mjs scripts/crops.test.mjs scripts/fishing.test.mjs scripts/gifts.test.mjs scripts/reply.test.mjs
+      - run: npm run build
