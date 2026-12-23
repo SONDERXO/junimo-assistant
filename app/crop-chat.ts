@@ -108,6 +108,16 @@ function winterRecommendation(question: string, day: number, more: boolean, vers
   };
 }
 
+// Simple facts about one named crop. These don't need the wiki archive.
+export function cropFactAnswer(question: string) {
+  const named = findCrops(question);
+  if (named.length !== 1 || isCompoundQuestion(question)) return undefined;
+  if (/\b1\.[0-5](?:\.\d+)?\b/.test(question) && named[0].note?.includes('1.6 and later')) {
+    return `${named[0].name} is available starting in Stardew Valley 1.6.`;
+  }
+  return exactCropAnswer(question, named[0]);
+}
+
 export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
   const questions = messages.filter(({ role }) => role === 'user').map(({ content }) =>
     content.trim().replace(/(?<![\d.,])(\d+(?:\.\d+)?)\s*k\b(?:\s*(?:g|gold)\b)?/gi, (_, amount) => `${Number(amount) * 1000}g`)).reverse();
@@ -123,13 +133,8 @@ export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
   const season = seasonIn(latest) ?? switchedSeason ?? (priorCrop && seasonIn(priorCrop)) ?? named[0]?.seasons[0];
   const safeToAnswer = !isCompoundQuestion(latest);
   const cropFacts = named.slice(0, 3).map(cropNote);
-  if (named.length === 1 && safeToAnswer) {
-    if (/\b1\.[0-5](?:\.\d+)?\b/.test(latest) && named[0].note?.includes('1.6 and later')) {
-      return { notes: cropFacts, answer: `${named[0].name} is available starting in Stardew Valley 1.6.` };
-    }
-    const answer = exactCropAnswer(latest, named[0]);
-    if (answer) return { notes: cropFacts, answer };
-  }
+  const fact = cropFactAnswer(latest);
+  if (fact) return { notes: cropFacts, answer: fact };
 
   const cropQuestions = [latest, ...previous.filter((question) => cropTopic.test(question) || followUp.test(question))];
   const budget = latestNumber(cropQuestions, budgetPattern);

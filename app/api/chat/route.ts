@@ -2,7 +2,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { generateText } from 'ai';
 import { isCompoundQuestion, maxContextMessages, maxPromptLength } from '../../chat-message';
 import type { ChatMessage } from '../../chat-message';
-import { cropNotesFor } from '../../crop-chat';
+import { cropFactAnswer, cropNotesFor } from '../../crop-chat';
 import { npcRosterAnswer, npcRosterReference } from '../../npc-roster';
 import { wikiNotesFor } from '../../wiki-notes';
 import { adviceFor } from '../../wiki-advice';
@@ -84,14 +84,15 @@ export async function POST(request: Request) {
       ? 'I have references for the base game, but I couldn’t verify this detail for Stardew Valley Expanded.'
       : 'Which mod and version are you using? My wiki references cover the base game.');
   }
-  // Search the whole archive even when a catalog can answer directly.
+  // The archive takes seconds to load on a new server, so answer simple facts first.
+  const quickAnswer = !compound && (npcRosterAnswer(latest) ?? cropFactAnswer(latest));
+  if (quickAnswer) return new Response(quickAnswer);
+  // Search the archive before the remaining catalogs, which use its passages.
   const archiveNotes = await wikiArchiveNotesFor(lookupMessages);
   const building = !agreed && buildingAnswer(messages, archiveNotes);
   if (building) return new Response(building);
   const progression = progressionAnswer(latest, archiveNotes);
   if (progression) return new Response(progression);
-  const rosterAnswer = !compound && npcRosterAnswer(latest);
-  if (rosterAnswer) return new Response(rosterAnswer);
   const listAnswer = !compound && await wikiListAnswer(messages);
   if (listAnswer) return new Response(listAnswer);
 
