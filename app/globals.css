@@ -69,6 +69,7 @@ button:disabled { cursor: default; opacity: .65; }
 .sidebar-footer small { font-size: .8125rem; }
 .sidebar-privacy { min-height: 44px; color: inherit; text-decoration: none; }
 .sidebar-header {
+  flex: none;
   position: sticky;
   z-index: 1;
   top: 0;
@@ -620,7 +621,6 @@ input::placeholder { color: var(--muted); }
   }
   .sidebar-drawer:not(.sidebar-open) { transform: translateX(calc(-100% - 16px)); }
   .sidebar-header {
-    flex: none;
     justify-content: space-between;
     padding: 12px 0 12px 10px;
     margin-bottom: 10px;
