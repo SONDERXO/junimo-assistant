@@ -14,6 +14,7 @@ import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
 import { ChatDeleteDialog } from './chat-delete-dialog';
 import { SidebarChats } from './sidebar-chats';
+import { useOtherTabs } from './use-other-tabs';
 import { GiftTracker } from './gift-tracker/tracker';
 import { CropPlanner } from './crop-planner/planner';
 import { FishingGuide } from './fishing-guide/guide';
@@ -141,6 +142,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
     setChats(readChats());
     setChatsLoaded(true);
   }, []);
+  useOtherTabs(() => setChats(readChats()));
 
   useEffect(() => {
     function followAddress() {

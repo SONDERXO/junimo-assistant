@@ -12,6 +12,7 @@ import { SeedPicker } from './seed-picker';
 import { defaultInputs, readPlan, writePlan } from './saved-plan';
 import type { SavedPlan } from './saved-plan';
 import { ToolTitle } from '../tool-title';
+import { useOtherTabs } from '../use-other-tabs';
 import styles from './planner.module.css';
 
 const storageKey = 'junimo.planner.v1';
@@ -27,6 +28,7 @@ function loadPlan() {
 export function CropPlanner({ onBack }: { onBack: () => void }) {
   // The workspace mounts this view on navigation.
   const [plan, setPlan] = useState(loadPlan);
+  useOtherTabs(() => setPlan(loadPlan()));
   const [saveFailed, setSaveFailed] = useState(false);
   const { season, inputs, added: addedSeeds, inventory } = plan;
   const values = inputs[season] ?? defaultInputs;

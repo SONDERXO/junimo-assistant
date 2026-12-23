@@ -9,6 +9,7 @@ import { Preferences } from './preferences';
 import villagers from './villagers.json';
 import { ToolTitle } from '../tool-title';
 import { FavoriteButton, PixelHeart } from '../favorite-button';
+import { useOtherTabs } from '../use-other-tabs';
 import styles from './tracker.module.css';
 
 const storageKey = 'junimo.gifts.v1';
@@ -20,12 +21,15 @@ function toggle(values: string[], value: string) {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];
 }
 
+function loadTracker() {
+  try { return { ...readTracker(localStorage.getItem(storageKey)), ...loadFarmDate() }; }
+  catch { return readTracker(null); }
+}
+
 export function GiftTracker({ onBack }: { onBack: () => void }) {
   // The workspace mounts this view on navigation.
-  const [tracker, setTracker] = useState(() => {
-    try { return { ...readTracker(localStorage.getItem(storageKey)), ...loadFarmDate() }; }
-    catch { return readTracker(null); }
-  });
+  const [tracker, setTracker] = useState(loadTracker);
+  useOtherTabs(() => setTracker(loadTracker()));
   const [saveFailed, setSaveFailed] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<typeof filters[number]>('All');

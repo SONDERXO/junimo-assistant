@@ -9,6 +9,7 @@ import { clock, defaults, locations, searchSpot, readGuide, seasons, times } fro
 import type { Guide } from './rules';
 import { ToolTitle } from '../tool-title';
 import { PixelHeart } from '../favorite-button';
+import { useOtherTabs } from '../use-other-tabs';
 import styles from './guide.module.css';
 
 const key = 'junimo.fishing.v1';
@@ -29,6 +30,7 @@ function loadGuide() {
 
 export function FishingGuide({ onBack }: { onBack: () => void }) {
   const [state, setState] = useState(loadGuide);
+  useOtherTabs(() => setState(loadGuide()));
   const [failed, setFailed] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All fish');
