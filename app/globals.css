@@ -163,6 +163,7 @@ button:disabled { cursor: default; opacity: .65; }
   white-space: nowrap;
   padding: 7px 9px;
   border: 0;
+  border-radius: 8px;
   background: none;
   text-align: left;
 }
