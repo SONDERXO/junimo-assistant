@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { cropCatalog } from '../app/crop-catalog.ts';
+import { planCrop, recommendedCrops } from '../app/crops.ts';
 import { readPlan, writePlan } from '../app/crop-planner/saved-plan.ts';
 
 test('every catalog entry has a local crop icon', () => {
@@ -55,4 +56,32 @@ test('damaged entries are dropped without losing the valid ones', () => {
   saved.added.fall.push(null, { id: 'Unknown Crop' }, { id: 'Pumpkin' }, { id: 'Parsnip' },
     { id: 'bad', custom: true, crop: { ...custom, growthDays: 0 } }, { id: 'worse', custom: true, crop: { ...custom, name: ' ' } });
   assert.deepEqual(readPlan(JSON.stringify(saved), date, cropCatalog), plan);
+});
+
+const crop = name => cropCatalog.find(item => item.name === name);
+
+test('regrowing crops count every harvest through day 28', () => {
+  const start = { day: 1, budget: 500, tiles: 24 };
+  assert.deepEqual(planCrop(crop('Green Bean'), start),
+    { first: 11, last: 26, late: false, quantity: 8, harvests: 6, cost: 480, value: 1440, goldLeft: 20 });
+  // A harvest on day 28 counts, and one on day 29 does not.
+  assert.equal(planCrop(crop('Green Bean'), { ...start, day: 3 }).harvests, 6);
+  assert.equal(planCrop(crop('Green Bean'), { ...start, day: 4 }).harvests, 5);
+  assert.equal(planCrop(crop('Parsnip'), { ...start, day: 24 }).harvests, 1);
+  assert.equal(planCrop(crop('Parsnip'), { ...start, day: 25 }).late, true);
+});
+
+test('plans stop at the budget, the free tiles, or the seeds on hand', () => {
+  assert.equal(planCrop(crop('Parsnip'), { day: 1, budget: 99, tiles: 24 }).quantity, 4);
+  assert.equal(planCrop(crop('Parsnip'), { day: 1, budget: 9999, tiles: 24 }).quantity, 24);
+  const owned = planCrop(crop('Blueberry'), { day: 1, budget: 0, tiles: 24 }, 5);
+  assert.deepEqual([owned.quantity, owned.cost, owned.harvests, owned.value], [5, null, 4, 3000]);
+});
+
+test('top picks rank by profit and offer Strawberry only on festival day', () => {
+  const names = day => recommendedCrops('spring', { day, budget: 500, tiles: 24 }).map(item => item.name);
+  assert.deepEqual(names(1), ['Green Bean', 'Cauliflower', 'Parsnip']);
+  assert.ok(!names(12).includes('Strawberry'));
+  assert.ok(names(13).includes('Strawberry'));
+  assert.deepEqual(names(28), []);
 });

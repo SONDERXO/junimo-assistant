@@ -1,4 +1,5 @@
-import { cropCatalog } from './crop-catalog';
+// Node's test runner needs the file extension.
+import { cropCatalog } from './crop-catalog.ts';
 import type { CropSeason, CropSeed } from './crop-catalog';
 
 export type { CropSeason } from './crop-catalog';

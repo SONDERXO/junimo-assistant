@@ -14,7 +14,7 @@ import styles from './tracker.module.css';
 const storageKey = 'junimo.gifts.v1';
 
 const filters = ['All', 'Favorites', 'Birthdays', 'Gifts remaining'] as const;
-const seasonIcons = { Spring: 'sprout', Summer: 'sun', Fall: 'leaf', Winter: 'snow' } as const;
+const seasonIcons: Record<string, 'sprout' | 'sun' | 'leaf' | 'snow'> = { Spring: 'sprout', Summer: 'sun', Fall: 'leaf', Winter: 'snow' };
 
 function toggle(values: string[], value: string) {
   return values.includes(value) ? values.filter(item => item !== value) : [...values, value];
