@@ -109,7 +109,8 @@ function winterRecommendation(question: string, day: number, more: boolean, vers
 }
 
 export function cropNotesFor(messages: ChatMessage[]): CropMatch | undefined {
-  const questions = messages.filter(({ role }) => role === 'user').map(({ content }) => content.trim()).reverse();
+  const questions = messages.filter(({ role }) => role === 'user').map(({ content }) =>
+    content.trim().replace(/(?<![\d.,])(\d+(?:\.\d+)?)\s*k\b(?:\s*(?:g|gold)\b)?/gi, (_, amount) => `${Number(amount) * 1000}g`)).reverse();
   const [latest = '', ...previous] = questions;
   const named = findCrops(latest);
   const priorCrop = previous.slice(0, 3).find((question) => cropTopic.test(question) || findCrops(question).length);

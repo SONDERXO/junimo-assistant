@@ -2,8 +2,9 @@ import { isCompoundQuestion } from './chat-message';
 import type { ChatMessage } from './chat-message';
 import type { CropSeason, CropSeed } from './crop-catalog';
 import { seasonIn } from './crops';
+import { universalLoves } from './gift-tracker/featured';
 import { fish, guides, villagers } from './wiki-data';
-import type { FishFacts, FishingSpot, GiftFacts } from './wiki-data';
+import type { FishFacts, GiftFacts } from './wiki-data';
 import { wikiOrigin, wikiPage } from './wiki-reply';
 import type { WikiNote } from './wiki-reply';
 
@@ -25,7 +26,7 @@ type Guide = (typeof guides)[keyof typeof guides];
 type Note = WikiNote & { id: WikiReference };
 type Match = { notes: Note[]; answer?: string };
 
-export type WikiReference = keyof typeof villagers & string | keyof typeof fish | keyof typeof guides | `crop-${string}`;
+export type WikiReference = keyof typeof villagers & string | keyof typeof guides | `crop-${string}`;
 
 export function searchText(value: string) {
   return value.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/['’]s\b/g, '').replace(/['’]/g, '').replace(/\W+/g, ' ').trim();
@@ -36,7 +37,7 @@ function includesPhrase(text: string, phrase: string) {
 }
 
 const villagerIndex = Object.entries(villagers) as [keyof typeof villagers & string, GiftFacts][];
-const fishIndex = Object.entries(fish) as [keyof typeof fish, FishFacts][];
+const fishIndex = Object.entries(fish) as [string, FishFacts][];
 const guideIndex = Object.entries(guides) as [keyof typeof guides, Guide][];
 const trainingRodFish = new Set(['rainbow-trout', 'red-snapper', 'sardine', 'smallmouth-bass', 'sunfish', 'walleye']);
 
@@ -64,11 +65,11 @@ function giftNote([id, gift]: typeof villagerIndex[number]): Note {
   return { id, title: name, url: wikiPage(name), text: `Birthday: ${birthday}. Some loved gifts: ${loved.join(', ')}.${liked}${hated}${tip}` };
 }
 
-function fishNote([id, species]: typeof fishIndex[number], spots: readonly FishingSpot[] = species.spots): Note {
-  const conditions = spots.map(({ location, seasons, condition }) =>
-    `${location} (${seasons?.join(', ') ?? 'all seasons'}).${condition ? ` ${condition}` : ''}`,
-  );
-  return { id, title: species.name, url: wikiPage(species.name), text: `Standard catch: ${conditions.join(' ')} Time: ${species.hours}. Weather: ${species.weather}.` };
+function fishNote([id, species]: typeof fishIndex[number], spots = species.spots): Note {
+  const lines = spots.map(({ location, seasons, hours, weather, event }) =>
+    `${event ?? 'Standard catch'}: ${location}${event ? '' : ` in ${seasons.length === 4 ? 'all seasons' : seasons.join(', ')}`}, ${hours}, ${weather}.`);
+  if (spots.some(({ seasons, weather }) => weather === 'rain' && seasons.includes('winter'))) lines.push('In winter, use a Rain Totem.');
+  return { id, title: species.name, url: wikiPage(species.name), text: lines.join('\n') };
 }
 
 function guideNote(id: keyof typeof guides): Note {
@@ -142,7 +143,14 @@ function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) 
     const neutral = match(gift.neutral);
     if (disliked) return `${gift.name} dislikes ${disliked}.`;
     if (neutral) return `${gift.name} is neutral about ${neutral}.`;
-    return undefined;
+    const universal = match(universalLoves);
+    if (universal) return `${gift.name} loves ${universal}. It’s a universal love.`;
+    const categories = [['loves', gift.loved], ['likes', gift.liked], ['dislikes', gift.disliked], ['hates', gift.hated]] as const;
+    const lines = categories.flatMap(([verb, items]) => {
+      const groups = items.filter((item) => item.startsWith('All '));
+      return groups.length ? [`- ${gift.name} ${verb} ${groups.join(', ')}.`] : [];
+    });
+    return lines.length ? `I don’t have that item by name for ${gift.name}. Check whether one of these categories covers it.\n\n${lines.join('\n')}` : undefined;
   }
 
   if (/^what does \w+ (?:hate|dislike)[?!.]*$/i.test(latest) && gifts.length === 1) {
@@ -159,7 +167,7 @@ function giftAnswer(latest: string, notes: Note[], gifts: typeof villagerIndex) 
 }
 
 function spotsFor(species: FishFacts, season: CropSeason | undefined) {
-  return season ? species.spots.filter((spot) => !spot.seasons || spot.seasons.includes(season)) : species.spots;
+  return season ? species.spots.filter((spot) => spot.seasons.includes(season)) : species.spots;
 }
 
 function fishingAnswer(latest: string, notes: Note[], matches: typeof fishIndex, season: CropSeason | undefined) {
@@ -260,8 +268,8 @@ export function wikiNotesFor(messages: ChatMessage[]): Match | undefined {
     const rainy = /\brain(?:y|ing)?\b/i.test(latest) || (inThread && /\brain(?:y|ing)?\b/i.test(previous));
     const notes = fishIndex.flatMap((entry) => {
       const species = entry[1];
-      if (rainy && !/rain|any weather/.test(species.weather)) return [];
-      const spots = spotsFor(species, season).filter((spot) => !location || location[1].test(spot.location));
+      const spots = spotsFor(species, season).filter((spot) =>
+        (!location || location[1].test(spot.location)) && (!rainy || spot.weather !== 'dry weather'));
       return spots.length ? [fishNote(entry, spots)] : [];
     }).slice(0, maxNotes);
     if (notes.length) return { notes };

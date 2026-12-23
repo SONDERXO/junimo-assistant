@@ -26,6 +26,11 @@ export function clock(hour: number) {
     (hour >= 12 && hour < 24 ? ' PM' : ' AM');
 }
 
+export function hours(spot: Spot) {
+  return spot.hours.map(([start, end]) => start === 6 && end === 26 ? 'Any time'
+    : clock(start) + '–' + clock(end)).join(' or ');
+}
+
 export function matchingSpots(item: Catch, state: Guide) {
   const { season, day, hour, weather, location, level, quest } = state;
   if (item.group === 'Crab pot' || item.level > level ||

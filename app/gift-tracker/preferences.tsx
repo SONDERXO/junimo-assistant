@@ -1,3 +1,4 @@
+import { universalLoves } from './featured';
 import type villagers from './villagers.json';
 import styles from './tracker.module.css';
 
@@ -6,7 +7,7 @@ import styles from './tracker.module.css';
 // villagers.json uses the Gifts tables at https://stardewvalleywiki.com/{name}#Gifts
 // cross-checked against https://stardewvalleywiki.com/List_of_All_Gifts.
 const shared = {
-  Love: "Golden Pumpkin, Magic Rock Candy, Pearl, Prismatic Shard, Rabbit's Foot, Stardrop Tea",
+  Love: universalLoves.join(', '),
   Like: 'Artisan goods except Oil and Void Mayonnaise · Cooking except Bread, Fried Egg, Seafoam Pudding and Strange Bun · Flowers except Poppy · Foraged minerals except Quartz · Fruit tree fruit · Gems except Prismatic Shard · Vegetables except Hops, Tea Leaves, Unmilled Rice and Wheat · Life Elixir, Maple Syrup, Piña Colada, Rainbow Shell, Treasure Chest',
   Neutral: 'Books except Price Catalogue · Bread, Coral, Duck Feather, Fried Egg, Hops, Mystic Syrup, Nautilus Shell, Roe, Squid Ink, Sweet Gem Berry, Tea Leaves, Truffle, Wheat, Wool',
   Dislike: 'Building materials, artifacts, bombs, floors, paths, fences, fertilizer, geode minerals, geodes, seeds, saplings, sprinklers, tackle, trinkets, fireworks · Fish except Carp and Snail · Bone Fragment, Cinder Shard, Coal, Copper Bar, Gold Bar, Gold Ore, Iridium Bar, Iridium Ore, Iron Bar, Refined Quartz, Cave Carrot, Driftwood, Field Snack, Jack-O-Lantern, Oak Resin, Oil, Pine Tar, Price Catalogue, Qi Fruit, Rice, Solar Essence, Spring Onion, Tea Set, Unmilled Rice, Vinegar, Void Egg, Void Essence, Wheat Flour',

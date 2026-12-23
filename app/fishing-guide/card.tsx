@@ -1,4 +1,4 @@
-import { clock, market } from './rules';
+import { hours, market } from './rules';
 import type { Catch, Spot } from './rules';
 import { FavoriteButton } from '../favorite-button';
 import styles from './guide.module.css';
@@ -8,11 +8,6 @@ const qualities = ['Normal', 'Silver', 'Gold', 'Iridium'];
 function when(spot: Spot) {
   if (spot.days) return `${spot.event} · ${spot.seasons[0]} ${spot.days[0]}–${spot.days.at(-1)}`;
   return spot.seasons.length === 4 ? 'All seasons' : spot.seasons.join(', ');
-}
-
-function hours(spot: Spot) {
-  return spot.hours.map(([start, end]) => start === 6 && end === 26 ? 'Any time'
-    : clock(start) + '–' + clock(end)).join(' or ');
 }
 
 function weather(spot: Spot) {

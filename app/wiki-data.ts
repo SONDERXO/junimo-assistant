@@ -1,5 +1,6 @@
-import type { CropSeason } from './crop-catalog';
-
+import catalog from './fishing-guide/fish.json';
+import { hours } from './fishing-guide/rules';
+import type { Spot } from './fishing-guide/rules';
 import directory from './gift-tracker/villagers.json';
 
 const tips: Record<string, string> = {
@@ -24,58 +25,25 @@ export const villagers = Object.fromEntries(directory.map(person => [
 ]));
 export type GiftFacts = typeof villagers[string];
 
-export type FishingSpot = {
-  location: string;
-  seasons?: readonly CropSeason[];
-  condition?: string;
-};
+const chatFish = [
+  'Catfish', 'Eel', 'Ghostfish', 'Largemouth Bass', 'Pufferfish', 'Rainbow Trout', 'Red Snapper', 'Sardine',
+  'Smallmouth Bass', 'Squid', 'Sturgeon', 'Sunfish', 'Tuna', 'Walleye', 'Woodskip',
+];
 
-export type FishFacts = {
-  name: string;
-  hours: string;
-  weather: string;
-  spots: readonly FishingSpot[];
-};
-
-const fishingDay = '6 AM to 7 PM';
-const lateNight = '6 PM to 2 AM';
-const anyWeather = 'any weather';
-const rainy = 'rain';
-
-// Standard fishing times and locations. Special bait and event exceptions are outside these tables.
-export const fish = {
-  catfish: { name: 'Catfish', hours: '6 AM to midnight', weather: rainy, spots: [
-    { location: 'the Pelican Town or Cindersap Forest river', seasons: ['spring', 'fall'] },
-    { location: 'the Secret Woods pond or Witch’s Swamp', seasons: ['spring', 'summer', 'fall'] },
-    { location: 'the town or forest river, Secret Woods pond, or Witch’s Swamp', seasons: ['winter'], condition: 'Use a Rain Totem.' },
-  ] },
-  eel: { name: 'Eel', hours: '4 PM to 2 AM', weather: rainy, spots: [{ location: 'the Beach', seasons: ['spring', 'fall'] }] },
-  ghostfish: { name: 'Ghostfish', hours: 'any time', weather: anyWeather, spots: [{ location: 'Mines floors 20 and 60' }] },
-  'largemouth-bass': { name: 'Largemouth Bass', hours: fishingDay, weather: anyWeather, spots: [{ location: 'the Mountain Lake' }] },
-  pufferfish: { name: 'Pufferfish', hours: 'noon to 4 PM', weather: 'sun', spots: [
-    { location: 'the Beach or Beach Farm', seasons: ['summer'] },
-    { location: 'Ginger Island West’s ocean, South, Southeast, or Pirate Cove' },
-  ] },
-  'rainbow-trout': { name: 'Rainbow Trout', hours: fishingDay, weather: 'sun', spots: [{ location: 'the river or Mountain Lake', seasons: ['summer'] }] },
-  'red-snapper': { name: 'Red Snapper', hours: fishingDay, weather: rainy, spots: [
-    { location: 'the Beach or Beach Farm', seasons: ['summer', 'fall'] },
-    { location: 'the Beach or Beach Farm', seasons: ['winter'], condition: 'Use a Rain Totem.' },
-  ] },
-  sardine: { name: 'Sardine', hours: fishingDay, weather: anyWeather, spots: [{ location: 'the Beach', seasons: ['spring', 'fall', 'winter'] }] },
-  'smallmouth-bass': { name: 'Smallmouth Bass', hours: 'any time', weather: anyWeather, spots: [{ location: 'the Pelican Town river or Cindersap Forest pond', seasons: ['spring', 'fall'] }] },
-  squid: { name: 'Squid', hours: lateNight, weather: anyWeather, spots: [{ location: 'the Beach', seasons: ['winter'] }] },
-  sturgeon: { name: 'Sturgeon', hours: fishingDay, weather: anyWeather, spots: [{ location: 'the Mountain Lake', seasons: ['summer', 'winter'] }] },
-  sunfish: { name: 'Sunfish', hours: fishingDay, weather: 'sun or wind', spots: [{ location: 'the town or forest river', seasons: ['spring', 'summer'] }] },
-  tuna: { name: 'Tuna', hours: fishingDay, weather: anyWeather, spots: [
-    { location: 'the Beach', seasons: ['summer', 'winter'] },
-    { location: 'the ocean around Ginger Island, except Island North' },
-  ] },
-  walleye: { name: 'Walleye', hours: 'noon to 2 AM', weather: rainy, spots: [
-    { location: 'the river, Mountain Lake, or Cindersap Forest pond', seasons: ['fall'] },
-    { location: 'the river, Mountain Lake, or Cindersap Forest pond', seasons: ['winter'], condition: 'Use a Rain Totem.' },
-  ] },
-  woodskip: { name: 'Woodskip', hours: 'any time', weather: anyWeather, spots: [{ location: 'the Secret Woods pond or Forest Farm' }] },
-} satisfies Record<string, FishFacts>;
+// Fish with quick answers. The archive covers the rest.
+export const fish = Object.fromEntries(catalog.filter(({ name }) => chatFish.includes(name)).map(({ name, spots }) => [
+  name.toLowerCase().replaceAll(' ', '-'), {
+    name,
+    spots: spots.map((spot: Spot) => ({
+      location: spot.locations.join(', ').replace(/\bIsland /g, 'Ginger Island ').replace('Pirate Cove', 'Pirate Cove on Ginger Island'),
+      seasons: spot.seasons.map(season => season.toLowerCase()),
+      hours: hours(spot).replace('Any time', 'any time'),
+      weather: { Any: 'any weather', Dry: 'dry weather', Rain: 'rain' }[spot.weather],
+      event: spot.days && `${spot.event} (${spot.seasons[0]} ${spot.days[0]}–${spot.days.at(-1)})`,
+    })),
+  },
+]));
+export type FishFacts = typeof fish[string];
 
 export const guides = {
   'getting-started': {

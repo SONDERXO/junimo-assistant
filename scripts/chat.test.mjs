@@ -150,3 +150,21 @@ test('gift questions use the full directory and keep the villager in follow-ups'
   assert.match(await ask('Does Haley love Prismatic Shard?'), /hates/);
   assert.match(await ask('What does Pierre hate?'), /Garlic/);
 });
+
+test('fishing answers use the same records as Fishing Guide, including festivals', async () => {
+  assert.match(await ask('Where do I catch a squid?'), /winter, 6 PM–2 AM[\s\S]*SquidFest[\s\S]*12–13/);
+  assert.match(await ask('Where can I catch a rainbow trout?'), /Mountain Lake[\s\S]*Trout Derby[\s\S]*20–21/);
+  assert.match(await ask('Where can I catch a red snapper in winter?'), /Rain Totem/);
+  assert.match(await ask('Where can I catch a pufferfish?'), /Ginger Island/);
+});
+
+test('gift questions fall back to categories and universal loves', async () => {
+  assert.match(await ask('Does Alex like duck eggs?'), /by name[\s\S]*likes All Eggs \(except Void Egg\)/);
+  assert.match(await ask('Does Sam like prismatic shards?'), /Sam loves Prismatic Shard/);
+  assert.match(await ask('Does Haley love Prismatic Shard?'), /hates/);
+});
+
+test('budgets accept k for thousands', async () => {
+  assert.match(await ask('I have 2k gold in summer, what should I plant?'), /^With 2,000g/);
+  assert.match(await ask('I have 1.5k in spring, what should I plant?'), /^With 1,500g/);
+});

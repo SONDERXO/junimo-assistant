@@ -1,3 +1,6 @@
+// Loved by everyone unless a villager's own list says otherwise.
+export const universalLoves = ['Golden Pumpkin', 'Magic Rock Candy', 'Pearl', 'Prismatic Shard', "Rabbit's Foot", 'Stardrop Tea'];
+
 // Show two concrete gifts with short labels. The full list stays in Preferences.
 export function featuredGifts(person: { Love: string[] }) {
   return person.Love.slice(1)
