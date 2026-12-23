@@ -1,0 +1,54 @@
+.dialog { width: min(420px, 100% - 32px); }
+.kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.kinds legend, .message { font-size: .9rem; }
+.kinds legend { margin-bottom: 6px; padding: 0; }
+.kinds label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--olive);
+  border-radius: 10px;
+  background: var(--sidebar);
+  font-size: .9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.kinds label:hover { background: var(--strip); }
+.kinds label:has(:checked) { border-color: var(--accent); background: var(--accent); color: var(--paper); }
+.kinds label:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.kinds input { position: absolute; opacity: 0; pointer-events: none; }
+.kinds svg { flex: none; width: 1.15em; height: 1.15em; }
+.message { display: grid; gap: 6px; }
+.message textarea {
+  width: 100%;
+  min-height: 112px;
+  padding: 8px 10px;
+  border: 1px solid var(--olive);
+  border-radius: 8px;
+  background: var(--sidebar);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+  scrollbar-color: var(--olive) transparent;
+}
+.message textarea:focus { border-color: var(--ink); outline: none; }
+.note, .error { margin: 8px 0 0; color: var(--muted); font-size: .875rem; }
+.error { color: var(--soft-text, #81452b); }
+.sent { text-align: center; }
+.sent :global(.junimo) { display: block; width: 50px; margin: 6px auto 12px; }
+.sent p { margin: 0; }
+
+@media (max-width: 380px) {
+  .kinds { grid-template-columns: 1fr; }
+}

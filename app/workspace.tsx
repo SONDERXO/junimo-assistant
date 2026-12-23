@@ -13,6 +13,7 @@ import { Icon } from './icons';
 import { chatStorageKey, chatTitle, readChats } from './chat-library';
 import type { Chat } from './chat-library';
 import { ChatDeleteDialog } from './chat-delete-dialog';
+import { Feedback } from './feedback';
 import { SidebarChats } from './sidebar-chats';
 import { useOtherTabs } from './use-other-tabs';
 import { GiftTracker } from './gift-tracker/tracker';
@@ -422,6 +423,7 @@ export function Workspace({ initialView = 'chat' }: { initialView?: WorkspaceVie
             onClick={() => navigateFromSidebar('customize')}>
             <Icon name="palette" />Customization
           </button>
+          <Feedback />
           <SidebarChats key={sidebarOpen ? 'open' : 'closed'} chats={chats}
             activeId={view === 'chat' ? activeId : undefined} onOpen={openChat}
             onUpdate={(id, changes) => setChats((previous) => previous.map((chat) => chat.id === id ? { ...chat, ...changes } : chat))}

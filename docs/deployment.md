@@ -12,6 +12,10 @@ Import the repository into Vercel as a Next.js project. Set the following variab
 | --- | --- | --- |
 | `NEXT_PUBLIC_CHAT_PROVIDER` | `groq` | Public provider selection |
 | `GROQ_API_KEY` | A [Groq API key](https://console.groq.com/keys) | Server only, mark sensitive |
+| `RESEND_API_KEY` | A [Resend API key](https://resend.com/api-keys) with sending access | Server only, mark sensitive |
+| `FEEDBACK_EMAIL` | The address that receives reports and suggestions | Server only, mark sensitive |
+
+Feedback uses Resend’s shared test sender, which can only email the address on your Resend account. Sign up with the address you set in `FEEDBACK_EMAIL`. Without both values, chat and the tools still work, and **Feedback** says that sending isn’t set up.
 
 Keep the key out of Git, screenshots, issue reports, and public variables. [Redeploy after changing environment variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
 

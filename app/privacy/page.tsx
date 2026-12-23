@@ -47,6 +47,14 @@ export default function PrivacyPage() {
           )}
         </section>
 
+        <section className={styles.messages}>
+          <h2>When you send feedback</h2>
+          <p>Your message and the app version are emailed to the developer through <strong>Resend</strong>. Your chats aren’t included.</p>
+          <div className={styles.links}>
+            <a href="https://resend.com/legal/privacy-policy">Resend privacy policy</a>
+          </div>
+        </section>
+
         <section className={styles.clear}>
           <h2>How to clear your data</h2>
           <p><strong>One chat</strong> · Open Chats, choose Select, tick the conversation and confirm Delete.</p>

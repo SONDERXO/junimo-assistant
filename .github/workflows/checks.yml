@@ -19,5 +19,5 @@ jobs:
           cache: npm
       - run: npm ci
       # chat.test.mjs needs a running app and Ollama, so run it locally.
-      - run: node --test scripts/archive.test.mjs scripts/crops.test.mjs scripts/fishing.test.mjs scripts/gifts.test.mjs scripts/reply.test.mjs
+      - run: node --test scripts/archive.test.mjs scripts/crops.test.mjs scripts/feedback.test.mjs scripts/fishing.test.mjs scripts/gifts.test.mjs scripts/reply.test.mjs
       - run: npm run build

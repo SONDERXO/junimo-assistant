@@ -20,7 +20,7 @@ Use Node.js 24 from the repository root. Install dependencies with `npm.cmd ci` 
 Run the data and asset checks without starting a server.
 
 ```powershell
-node --test scripts/archive.test.mjs scripts/crops.test.mjs scripts/fishing.test.mjs scripts/gifts.test.mjs scripts/reply.test.mjs
+node --test scripts/archive.test.mjs scripts/crops.test.mjs scripts/feedback.test.mjs scripts/fishing.test.mjs scripts/gifts.test.mjs scripts/reply.test.mjs
 ```
 
 GitHub runs these checks and the production build on every pull request and push to `main`.
