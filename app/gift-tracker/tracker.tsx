@@ -116,7 +116,9 @@ export function GiftTracker({ onBack }: { onBack: () => void }) {
           Gift preferences cover the base game in version 1.6.</p>
       </details>
       {!matches.length && <p role="status">{filter === 'Favorites' && !favorites.length
-        ? 'Select the heart beside a villager to add them here.' : search ? 'No villager or personal gift matches. Gifts shared by most villagers are under Gift preferences.' : 'All weekly gifts are checked off.'}</p>}
+        ? 'Select the heart beside a villager to add them here.' : search ? 'No matches.' : 'All weekly gifts are checked off.'}</p>}
+      {search.trim() && !villagers.some(({ name }) => name.toLowerCase() === search.trim().toLowerCase()) &&
+        <p>Searches named gifts only. Check Gift preferences for shared gifts and categories like All Fruit.</p>}
       <div className={styles.grid}>
         {matches.map(person => {
           const { name } = person;

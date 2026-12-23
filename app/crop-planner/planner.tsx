@@ -110,7 +110,10 @@ export function CropPlanner({ onBack }: { onBack: () => void }) {
               <CropCard key={id} crop={crop} label={label} plot={invalidFields.length ? undefined : plot} custom={custom}
                 owned={inventory[`${season}:${id}`]}
                 onOwned={(count) => setOwned(id, count)}
-                onRemove={() => update({ added: { ...addedSeeds, [season]: added.filter((seed) => seed.id !== id) } })} />
+                onRemove={() => update({
+                  added: { ...addedSeeds, [season]: added.filter((seed) => seed.id !== id) },
+                  inventory: { ...inventory, [`${season}:${id}`]: undefined },
+                })} />
             ))}
           </div>
         </section>

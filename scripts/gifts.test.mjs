@@ -114,3 +114,10 @@ test('an exact villager name finds only that villager', () => {
   assert.ok(find('amethyst').includes('Abigail'));
   assert.equal(find('').length, 34);
 });
+
+test('an untouched Gift Tracker date does not hide the Fishing Guide date', () => {
+  const start = JSON.stringify({ year: 1, season: 'Spring', day: 1, favorites: ['Leo'], checks: [] });
+  const fishing = JSON.stringify({ season: 'Fall', day: 12 });
+  assert.deepEqual(readFarmDate(null, start, fishing), { year: 1, season: 'Fall', day: 12 });
+  assert.deepEqual(readFarmDate(start, null, fishing), { year: 1, season: 'Spring', day: 1 });
+});
